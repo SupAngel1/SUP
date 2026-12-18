@@ -1,6 +1,6 @@
 {
   "name": "dsh-pond-data-studio",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "A left-sidebar pond data workspace for DeepSeek Harness: collect pond profiles, feed and water-quality records, analyze them, and inspect feed trends with a built-in AI assistant.",
   "license": "MIT",
   "author": "SupAngel1",

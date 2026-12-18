@@ -276,6 +276,15 @@ function cultureModeLabel(locale, mode) {
 .pond-agent-chart { margin-top: 10px; padding: 10px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-2); }
 .pond-agent-chart-title { font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-primary); margin-bottom: 6px; }
 .pond-agent-chart .pond-chart-legend { margin-bottom: 4px; font-size: 11px; gap: 10px; }
+.pond-agent-doc { margin-top: 10px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-2); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pond-agent-doc-main { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
+.pond-agent-doc-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pond-agent-doc-title { margin: 0; font-size: 12.5px; font-weight: 650; line-height: 1.4; color: var(--dsw-alias-label-primary); overflow-wrap: anywhere; }
+.pond-agent-doc-meta { font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.pond-agent-doc .pond-btn { flex: 0 0 auto; }
+.pond-agent-doc-preview { margin-top: 6px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); overflow: hidden; }
+.pond-agent-doc-preview > summary { cursor: pointer; padding: 7px 10px; font-size: 11.5px; color: var(--dsw-alias-label-secondary); user-select: none; }
+.pond-agent-doc-content { margin: 0; padding: 8px 10px 10px; max-height: 260px; overflow: auto; border-top: 1px solid var(--dsw-alias-border-l1); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--dsw-alias-label-primary); }
 .pond-agent-composer { display: flex; align-items: flex-end; gap: 8px; }
 .pond-agent-input { flex: 1 1 auto; min-height: 48px; height: auto; resize: none; }
 .pond-agent-typing { display: inline-flex; align-items: center; gap: 5px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
@@ -613,6 +622,11 @@ function cultureModeLabel(locale, mode) {
           return h('svg', common, [[5.3, 4], [10.7, 4], [5.3, 8], [10.7, 8], [5.3, 12], [10.7, 12]].map(([cx, cy]) => h('circle', {
             key: `${cx}-${cy}`, cx, cy, r: 1.05, fill: 'currentColor', stroke: 'none',
           })));
+        case 'document':
+          return h('svg', common,
+            h('path', { d: 'M4 2.4h5.2l3.3 3.3v7.9H4Z' }),
+            h('path', { d: 'M9.2 2.4v3.3h3.3' }),
+            h('path', { d: 'M6 8.2h4.2M6 10.6h4.2' }));
         case 'assistant':
           return h('svg', common,
             h('path', { d: 'M3.1 3.1h9.8a1 1 0 0 1 1 1v5.8a1 1 0 0 1-1 1H7.2L4.2 13.4v-2.5H3.1a1 1 0 0 1-1-1V4.1a1 1 0 0 1 1-1Z' }),
@@ -2765,8 +2779,8 @@ function cultureModeLabel(locale, mode) {
       const logRef = useRef(null);
       const visibleMessages = pruneAgentMessages(messages);
       const welcomeText = T(locale,
-        '直接告诉我塘口和投喂情况，我来填到工作台。例如：3号池早上吃不完，下午喂30斤，晚上喂35斤，全部都是1.0料，今天用了矿得力25斤。也可以说：梳理投料趋势图。',
-        'Tell me the pond and feeding details and I will fill them into the workbench. Example: "3号 pond: morning not finished, afternoon 30 jin, evening 35 jin, all 1.0 feed, 25 jin of 矿得力 today." You can also say "show the feed trend".');
+        '可以问我塘口数据、水质和投喂情况。比如：4号塘氨氮偏高，结合最近投喂和水质分析原因，并整理成报告文档。也可以直接让我记录投喂或查看投料趋势图。',
+        'Ask me about pond data, water quality and feeding. For example: "Pond 4 ammonia is high; analyze the recent feeding and water records and compile a report document." You can also ask me to record feeding or show the feed trend.');
 
       useEffect(() => {
         const node = logRef.current;
@@ -2778,6 +2792,12 @@ function cultureModeLabel(locale, mode) {
         if (!text || busy) return;
         setInput('');
         onSend(text);
+      }
+
+      function downloadDocument(document) {
+        if (!document || typeof document.content !== 'string') return;
+        const title = document.title || T(locale, '养殖数据工作台报告', 'Pond data report');
+        downloadText(`${safeFileName(title)}.md`, document.content, 'text/markdown;charset=utf-8');
       }
 
       const renderedMessages = visibleMessages.map((message) => {
@@ -2795,6 +2815,22 @@ function cultureModeLabel(locale, mode) {
           details.length
             ? h('div', { className: 'pond-agent-details' },
               details.map((line, index) => h('div', { key: index }, line)))
+            : null,
+          message.document
+            ? h('div', { className: 'pond-agent-doc-wrap' },
+              h('div', { className: 'pond-agent-doc' },
+                h('div', { className: 'pond-agent-doc-main' },
+                  h(Icon, { name: 'document', size: 16 }),
+                  h('div', { className: 'pond-agent-doc-copy' },
+                    h('p', { className: 'pond-agent-doc-title' }, message.document.title || T(locale, '分析文档', 'Analysis document')),
+                    h('span', { className: 'pond-agent-doc-meta' }, T(locale, 'AI 生成 · Markdown 文档', 'AI-generated · Markdown document')))),
+                h(Button, {
+                  size: 'sm', variant: 'primary', icon: 'download',
+                  onClick: () => downloadDocument(message.document),
+                }, T(locale, '下载文档', 'Download'))),
+              h('details', { className: 'pond-agent-doc-preview' },
+                h('summary', null, T(locale, '预览文档', 'Preview document')),
+                h('pre', { className: 'pond-agent-doc-content' }, message.document.content || '')))
             : null,
           message.chart ? h(AgentFeedTrendChart, {
             workspace,
@@ -2826,7 +2862,7 @@ function cultureModeLabel(locale, mode) {
               h('span', { className: 'pond-agent-typing-dot' }),
               h('span', { className: 'pond-agent-typing-dot' }),
               h('span', { className: 'pond-agent-typing-dot' }),
-              h('span', null, T(locale, '正在整理工作台…', 'Working on the workbench…'))))
+              h('span', null, T(locale, '正在分析工作台…', 'Analyzing the workbench…'))))
           : null),
         h('div', { className: 'pond-agent-composer' },
           h('textarea', {
@@ -2834,7 +2870,7 @@ function cultureModeLabel(locale, mode) {
             rows: 2,
             value: input,
             disabled: busy,
-            placeholder: T(locale, '说一句投喂情况，或让我梳理投料趋势图', 'Describe feeding or ask for the feed trend chart'),
+            placeholder: T(locale, '问数据、分析问题、录入投喂，或让我整理成文档', 'Ask about data, analyze an issue, record feeding, or ask for a document'),
             'aria-label': T(locale, '给 AI 助手的指令', 'AI assistant message'),
             'data-autofocus': true,
             onChange: (event) => setInput(event.target.value),
@@ -3079,6 +3115,7 @@ function cultureModeLabel(locale, mode) {
               text: data?.reply || T(locale, '已处理。', 'Done.'),
               actions: Array.isArray(data?.actions) ? data.actions : [],
               chart: data?.chart || null,
+              document: data?.document || null,
               createdAt: Date.now(),
             }]);
           }
