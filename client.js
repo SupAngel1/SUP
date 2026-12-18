@@ -255,6 +255,9 @@ function cultureModeLabel(locale, mode) {
 .pond-insight-dock-list { pointer-events: auto; border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 8px; max-height: min(42vh, 300px); overflow: auto; }
 .pond-insight-dock-list:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; border-radius: 8px; }
 .pond-insight-dock-empty { font-size: 11.5px; color: var(--dsw-alias-label-secondary); line-height: 1.45; }
+.pond-insight-dock-shell { cursor: grab; touch-action: none; user-select: none; }
+.pond-insight-dock[data-dragging="true"] .pond-insight-dock-shell { cursor: grabbing; }
+.pond-insight-dock-list { cursor: auto; touch-action: pan-y; user-select: text; }
 .pond-fab { position: absolute; right: 20px; bottom: 20px; z-index: 45; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--dsw-alias-button-primary-fill, var(--dsw-alias-brand-primary)) 50%, var(--dsw-alias-border-l2)); background: var(--dsw-alias-button-primary-fill, var(--dsw-alias-brand-primary)); color: var(--dsw-alias-label-primary-foreground, var(--dsw-alias-label-primary-inverted)); box-shadow: 0 8px 24px color-mix(in srgb, var(--dsw-alias-label-primary) 22%, transparent); cursor: grab; touch-action: none; user-select: none; font-family: inherit; font-size: 13px; font-weight: 600; }
 .pond-fab:hover { background: var(--dsw-alias-button-primary-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 88%, var(--dsw-alias-label-primary))); opacity: 1; }
 .pond-fab:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 3px; }
@@ -606,6 +609,10 @@ function cultureModeLabel(locale, mode) {
           return h('svg', common, h('circle', { cx: 7, cy: 7, r: 4.2 }), h('path', { d: 'M10.2 10.2 13.6 13.6' }));
         case 'spark':
           return h('svg', common, h('path', { d: 'M8 2.1 9.4 5.8 13.1 7.2 9.4 8.6 8 12.3 6.6 8.6 2.9 7.2 6.6 5.8 8 2.1Z' }), h('path', { d: 'M12.8 10.4v3.2M11.2 12h3.2' }));
+        case 'grip':
+          return h('svg', common, [[5.3, 4], [10.7, 4], [5.3, 8], [10.7, 8], [5.3, 12], [10.7, 12]].map(([cx, cy]) => h('circle', {
+            key: `${cx}-${cy}`, cx, cy, r: 1.05, fill: 'currentColor', stroke: 'none',
+          })));
         case 'assistant':
           return h('svg', common,
             h('path', { d: 'M3.1 3.1h9.8a1 1 0 0 1 1 1v5.8a1 1 0 0 1-1 1H7.2L4.2 13.4v-2.5H3.1a1 1 0 0 1-1-1V4.1a1 1 0 0 1 1-1Z' }),
@@ -1171,86 +1178,218 @@ function cultureModeLabel(locale, mode) {
             `Source: ${workspace.source?.baseName || '—'}${workspace.source?.fileName ? ` (${workspace.source.fileName})` : ''} · last import ${formatDateTime(workspace.source?.importedAt, locale)}`)));
     }
 
-    function InsightsDock({ insights, locale }) {
+    const insightDockPositions = new Map();
+
+    function InsightsDock({ insights, locale, farmId }) {
       const [expanded, setExpanded] = useState(false);
+      const [position, setPosition] = useState(() => (farmId && insightDockPositions.get(farmId)) || null);
+      const [dragging, setDragging] = useState(false);
       const shellRef = useRef(null);
+      const dockRef = useRef(null);
+      const dragRef = useRef(null);
+      const movedRef = useRef(false);
       const items = Array.isArray(insights) ? insights : [];
       const severityCounts = ['P0', 'P1', 'P2', 'P3']
         .map((severity) => [severity, items.filter((item) => item.severity === severity).length])
         .filter(([, count]) => count > 0);
       const topInsight = items[0] || null;
+
+      function clampDock(left, top) {
+        const dock = dockRef.current;
+        const root = dock && dock.closest ? dock.closest('.pond-root') : null;
+        if (!dock || !root) return { left, top };
+        const margin = 8;
+        const maxLeft = Math.max(margin, root.clientWidth - dock.offsetWidth - margin);
+        const maxTop = Math.max(margin, root.clientHeight - dock.offsetHeight - margin);
+        return {
+          left: Math.min(Math.max(left, margin), maxLeft),
+          top: Math.min(Math.max(top, margin), maxTop),
+        };
+      }
+
+      function startDrag(event) {
+        if (event.button !== undefined && event.button !== 0) return;
+        if (dragRef.current) return;
+        const target = event.target;
+        if (target && target.closest && target.closest('button, a, input, textarea, select, [role="region"]')) return;
+        const dock = dockRef.current;
+        const root = dock && dock.closest ? dock.closest('.pond-root') : null;
+        if (!dock || !root) return;
+        const rootRect = root.getBoundingClientRect();
+        const dockRect = dock.getBoundingClientRect();
+        dragRef.current = {
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          startLeft: dockRect.left - rootRect.left,
+          startTop: dockRect.top - rootRect.top,
+          left: dockRect.left - rootRect.left,
+          top: dockRect.top - rootRect.top,
+        };
+        movedRef.current = false;
+        setDragging(true);
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          // Pointer capture is best-effort; dragging still works with the pointer over the panel.
+        }
+      }
+
+      function moveDrag(event) {
+        const drag = dragRef.current;
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        const dx = event.clientX - drag.startX;
+        const dy = event.clientY - drag.startY;
+        if (!movedRef.current && Math.hypot(dx, dy) >= 4) movedRef.current = true;
+        if (!movedRef.current) return;
+        event.preventDefault();
+        const next = clampDock(drag.startLeft + dx, drag.startTop + dy);
+        drag.left = next.left;
+        drag.top = next.top;
+        const dock = dockRef.current;
+        if (dock) {
+          dock.style.left = `${next.left}px`;
+          dock.style.top = `${next.top}px`;
+          dock.style.right = 'auto';
+          dock.style.bottom = 'auto';
+        }
+      }
+
+      function rememberPosition(next) {
+        setPosition(next);
+        if (farmId) insightDockPositions.set(farmId, next);
+      }
+
+      function endDrag(event) {
+        const drag = dragRef.current;
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        try {
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        } catch {
+          // Ignore a capture that was already released.
+        }
+        dragRef.current = null;
+        setDragging(false);
+        if (movedRef.current) rememberPosition({ left: drag.left, top: drag.top });
+      }
+
+      function handleLostPointerCapture() {
+        const drag = dragRef.current;
+        if (!drag) return;
+        dragRef.current = null;
+        setDragging(false);
+        if (movedRef.current) rememberPosition({ left: drag.left, top: drag.top });
+      }
+
+      useEffect(() => {
+        setPosition((farmId && insightDockPositions.get(farmId)) || null);
+      }, [farmId]);
+
       useEffect(() => {
         if (!items.length && expanded) setExpanded(false);
       }, [items.length, expanded]);
+
       useEffect(() => {
         const shell = shellRef.current;
         const root = shell && shell.closest ? shell.closest('.pond-root') : null;
         if (!shell || !root) return undefined;
+        const clampCurrent = () => {
+          setPosition((previous) => {
+            if (!previous) return previous;
+            const next = clampDock(previous.left, previous.top);
+            return next.left === previous.left && next.top === previous.top ? previous : next;
+          });
+        };
         const updateHeight = () => {
           root.style.setProperty('--pond-insight-dock-height', `${Math.ceil(shell.getBoundingClientRect().height)}px`);
+          clampCurrent();
         };
         updateHeight();
         const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateHeight) : null;
         if (observer) observer.observe(shell);
+        if (typeof window !== 'undefined') window.addEventListener('resize', updateHeight);
         return () => {
           if (observer) observer.disconnect();
+          if (typeof window !== 'undefined') window.removeEventListener('resize', updateHeight);
           root.style.removeProperty('--pond-insight-dock-height');
         };
-      }, [expanded, items.length]);
-      return h('div', { className: 'pond-insight-dock' },
-        h('section', {
-          ref: shellRef,
-          className: 'pond-insight-dock-shell',
-          'data-expanded': expanded ? 'true' : 'false',
-          'aria-label': T(locale, '智能洞察', 'Insights'),
+      }, [expanded, items.length, farmId]);
+
+      const dockPosition = dragging && dragRef.current
+        ? { left: dragRef.current.left, top: dragRef.current.top }
+        : position;
+      const dockStyle = dockPosition
+        ? { left: dockPosition.left, top: dockPosition.top, right: 'auto', bottom: 'auto' }
+        : undefined;
+      return h('div', {
+        ref: dockRef,
+        className: 'pond-insight-dock',
+        'data-dragging': dragging ? 'true' : 'false',
+        style: dockStyle,
+      },
+      h('section', {
+        ref: shellRef,
+        className: 'pond-insight-dock-shell',
+        'data-expanded': expanded ? 'true' : 'false',
+        'aria-label': T(locale, '智能洞察', 'Insights'),
+        onPointerDown: startDrag,
+        onPointerMove: moveDrag,
+        onPointerUp: endDrag,
+        onPointerCancel: endDrag,
+        onLostPointerCapture: handleLostPointerCapture,
+        onDragStart: (event) => event.preventDefault(),
+      },
+      h('div', { className: 'pond-insight-dock-head' },
+        h('div', {
+          className: 'pond-insight-dock-title-wrap',
+          title: T(locale, '按住拖动可移动位置', 'Drag to move'),
         },
-        h('div', { className: 'pond-insight-dock-head' },
-          h('div', { className: 'pond-insight-dock-title-wrap' },
-            h(Icon, { name: 'spark', size: 15 }),
-            h('h2', { className: 'pond-insight-dock-title' }, T(locale, '智能洞察', 'Insights')),
-            h('span', { className: 'pond-insight-dock-count' }, T(locale, `共 ${items.length} 条`, `${items.length} findings`))),
-          items.length
-            ? h('div', { className: 'pond-insight-dock-controls' },
-              h(Button, {
-                size: 'sm', variant: 'ghost', 'aria-expanded': expanded,
-                'aria-controls': expanded ? 'pond-insight-dock-list' : undefined,
-                onClick: () => setExpanded((value) => !value),
-              }, expanded ? T(locale, '收起', 'Hide') : T(locale, '展开', 'Show')))
-            : null),
+        h(Icon, { name: 'grip', size: 14 }),
+        h(Icon, { name: 'spark', size: 15 }),
+        h('h2', { className: 'pond-insight-dock-title' }, T(locale, '智能洞察', 'Insights')),
+        h('span', { className: 'pond-insight-dock-count' }, T(locale, `共 ${items.length} 条`, `${items.length} findings`))),
         items.length
-          ? (expanded
-            ? h('div', {
-              id: 'pond-insight-dock-list',
-              className: 'pond-insight-dock-list',
-              role: 'region',
-              'aria-label': T(locale, '全部智能洞察', 'All insights'),
-              tabIndex: 0,
+          ? h('div', { className: 'pond-insight-dock-controls' },
+            h(Button, {
+              size: 'sm', variant: 'ghost', 'aria-expanded': expanded,
+              'aria-controls': expanded ? 'pond-insight-dock-list' : undefined,
+              onClick: () => setExpanded((value) => !value),
+            }, expanded ? T(locale, '收起', 'Hide') : T(locale, '展开', 'Show')))
+          : null),
+      items.length
+        ? (expanded
+          ? h('div', {
+            id: 'pond-insight-dock-list',
+            className: 'pond-insight-dock-list',
+            role: 'region',
+            'aria-label': T(locale, '全部智能洞察', 'All insights'),
+            tabIndex: 0,
+          },
+            h('div', { className: 'pond-insights' }, items.map((insight, index) => h('div', {
+              key: `${insight.code}-${insight.pondId || 'global'}-${index}`,
+              className: 'pond-insight',
+              'data-tone': insight.tone || 'info',
             },
-              h('div', { className: 'pond-insights' }, items.map((insight, index) => h('div', {
-                key: `${insight.code}-${insight.pondId || 'global'}-${index}`,
-                className: 'pond-insight',
-                'data-tone': insight.tone || 'info',
-              },
-              h('span', { className: 'pond-severity', 'data-severity': insight.severity }, insight.severity),
-              h('div', { className: 'pond-insight-body' },
-                h('p', { className: 'pond-insight-title' }, insight.title),
-                h('p', { className: 'pond-insight-detail' }, insight.detail))))))
-            : h('div', { className: 'pond-insight-dock-summary' },
-              severityCounts.length
-                ? h('div', { className: 'pond-insight-dock-badges' },
-                  severityCounts.map(([severity, count]) => h('span', {
-                    key: severity,
-                    className: 'pond-insight-dock-badge',
-                    'data-severity': severity,
-                  }, `${severity} × ${count}`)))
-                : null,
-              topInsight
-                ? h('p', { className: 'pond-insight-dock-top' },
-                  h('span', { className: 'pond-severity', 'data-severity': topInsight.severity }, topInsight.severity),
-                  h('span', { className: 'pond-insight-dock-top-text' }, topInsight.title))
-                : null))
-          : h('div', { className: 'pond-insight-dock-empty' },
-            T(locale, '当前没有触发的风险洞察，继续记录投喂与水质数据。', 'No findings triggered; keep recording feed and water samples.'))));
+            h('span', { className: 'pond-severity', 'data-severity': insight.severity }, insight.severity),
+            h('div', { className: 'pond-insight-body' },
+              h('p', { className: 'pond-insight-title' }, insight.title),
+              h('p', { className: 'pond-insight-detail' }, insight.detail))))))
+          : h('div', { className: 'pond-insight-dock-summary' },
+            severityCounts.length
+              ? h('div', { className: 'pond-insight-dock-badges' },
+                severityCounts.map(([severity, count]) => h('span', {
+                  key: severity,
+                  className: 'pond-insight-dock-badge',
+                  'data-severity': severity,
+                }, `${severity} × ${count}`)))
+              : null,
+            topInsight
+              ? h('p', { className: 'pond-insight-dock-top' },
+                h('span', { className: 'pond-severity', 'data-severity': topInsight.severity }, topInsight.severity),
+                h('span', { className: 'pond-insight-dock-top-text' }, topInsight.title))
+              : null))
+        : h('div', { className: 'pond-insight-dock-empty' },
+          T(locale, '当前没有触发的风险洞察，继续记录投喂与水质数据。', 'No findings triggered; keep recording feed and water samples.'))));
     }
 
     function FeedFormModal({ record, ponds, farmId, locale, onClose, onSaved, notify }) {
@@ -3092,7 +3231,7 @@ function cultureModeLabel(locale, mode) {
             onEditPond: (pond) => setPondForm(pond),
           }) : null,
           tab === 'import' ? h(ImportTab, { workspace, analysis, farmId, locale, notify, onChanged: applyData, askConfirm: setConfirmRequest }) : null)),
-        showInsightDock ? h(InsightsDock, { insights: analysis.insights || [], locale }) : null,
+        showInsightDock ? h(InsightsDock, { insights: analysis.insights || [], locale, farmId }) : null,
         h('button', {
           ref: fabRef,
           type: 'button',
