@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Pond data studio",
+    "description": "A left-sidebar workspace for pond records modeled on Feishu/Lark .base tables. Its home page shows one card per farm and lets you create, edit or delete farms; opening a farm gives it an independent workspace for ponds, feed, water quality and analysis. Inside a farm, add ponds with the Add pond button and choose white shrimp, macro shrimp + white shrimp or macro shrimp culture mode; fields cover area, stocking date, stocking/white/macro density, harvest date, output and feed used. Enter feed and water records directly. A floating Agent button maintains the current farm's feed records (four meals, brands, operations/notes) from natural language and shows a feed trend chart from the workbench data; the pond_data agent tool is also available. Import/upload is only a fallback for bulk-migrating an existing .base or restoring a workspace JSON backup; counts are previewed before merge or replace. It computes feeding intensity, water risk, monitoring gaps and FCR with actionable insights. On first run it creates one sample farm with the included 4-pond dataset. Data stays in the local DSH data directory; when you use the workbench Agent, the current farm's pond summary, recent feeding summary and conversation are sent to DSH's configured default model."
+  }
+}

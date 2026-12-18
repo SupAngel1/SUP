@@ -1,0 +1,9 @@
+node_modules/
+*.log
+*.tmp
+*.workspace.json
+workspace*.json
+workspace*.json.*
+.dsh/
+.DS_Store
+Thumbs.db
