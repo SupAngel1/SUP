@@ -1,4 +1,4 @@
-window.__ModuleLoader__.load({
+﻿window.__ModuleLoader__.load({
   id: 'dsh-pond-data-studio',
   factory(require) {
     const React = require('react');
@@ -146,7 +146,8 @@ function cultureModeLabel(locale, mode) {
     const CSS = `
 .pond-ui { font-family: inherit; color: var(--dsw-alias-label-primary); color-scheme: inherit; }
 .pond-ui *, .pond-ui *::before, .pond-ui *::after { box-sizing: border-box; }
-.pond-ui button, .pond-ui input, .pond-ui select, .pond-ui textarea { font: inherit; color: inherit; }
+.pond-ui button, .pond-ui input, .pond-ui select, .pond-ui textarea { font: inherit; }
+.pond-ui input, .pond-ui select, .pond-ui textarea { color: inherit; }
 .pond-root { position: relative; height: 100%; width: 100%; min-height: 0; display: flex; flex-direction: column; background: var(--dsw-alias-bg-base); overflow: hidden; }
 .pond-header { flex: 0 0 auto; padding: 20px 24px 0; border-bottom: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-base); }
 .pond-header-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -235,33 +236,29 @@ function cultureModeLabel(locale, mode) {
 .pond-severity[data-severity="P0"] { color: var(--dsw-alias-state-error-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent); }
 .pond-severity[data-severity="P1"] { color: var(--dsw-alias-state-warn-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 35%, transparent); }
 .pond-severity[data-severity="P2"] { color: var(--dsw-alias-brand-primary); border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 35%, transparent); }
-.pond-content-with-danmaku .pond-content-inner { padding-bottom: calc(var(--pond-danmaku-height, 150px) + 90px); }
-.pond-danmaku-layer { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 30; display: flex; justify-content: center; padding: 0 20px; pointer-events: none; }
-.pond-danmaku-shell { width: 100%; max-width: 1380px; pointer-events: none; border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 80%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--dsw-alias-bg-overlay) 93%, transparent); box-shadow: 0 12px 36px color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent); backdrop-filter: blur(10px); padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
-.pond-danmaku-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.pond-danmaku-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.pond-danmaku-title { margin: 0; font-size: 13px; font-weight: 650; }
-.pond-danmaku-count { font-size: 11.5px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
-.pond-danmaku-controls { pointer-events: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.pond-danmaku-lanes { display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
-.pond-danmaku-lane { overflow: hidden; min-width: 0; }
-.pond-danmaku-track { display: flex; width: max-content; animation-name: pond-danmaku-scroll; animation-timing-function: linear; animation-iteration-count: infinite; will-change: transform; }
-.pond-danmaku-shell[data-paused="true"] .pond-danmaku-track,
-.pond-danmaku-shell[data-expanded="true"] .pond-danmaku-track { animation-play-state: paused; }
-.pond-danmaku-group { display: flex; align-items: center; gap: 14px; padding-right: 14px; }
-.pond-danmaku-pill { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 6px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 1.4; white-space: nowrap; max-width: min(460px, 78vw); box-shadow: 0 2px 8px color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent); }
-.pond-danmaku-pill[data-severity="P0"] { border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 38%, transparent); }
-.pond-danmaku-pill[data-severity="P1"] { border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 38%, transparent); }
-.pond-danmaku-pill[data-severity="P2"] { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, transparent); }
-.pond-danmaku-pill-text { overflow: hidden; text-overflow: ellipsis; }
-.pond-danmaku-empty { font-size: 12px; color: var(--dsw-alias-label-secondary); line-height: 1.5; }
-.pond-danmaku-list { pointer-events: auto; border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 10px; max-height: min(42vh, 360px); overflow: auto; }
-.pond-danmaku-list:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; border-radius: 8px; }
+.pond-content-with-insight-dock .pond-content-inner { padding-bottom: calc(var(--pond-insight-dock-height, 88px) + 32px); }
+.pond-insight-dock { position: absolute; left: 20px; bottom: 20px; z-index: 30; display: flex; align-items: flex-end; pointer-events: none; max-width: min(380px, calc(100vw - 40px)); }
+.pond-insight-dock-shell { pointer-events: auto; width: min(360px, calc(100vw - 40px)); border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 80%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--dsw-alias-bg-overlay) 96%, transparent); box-shadow: 0 8px 24px color-mix(in srgb, var(--dsw-alias-label-primary) 14%, transparent); backdrop-filter: blur(10px); padding: 9px 12px; display: flex; flex-direction: column; gap: 7px; }
+.pond-insight-dock-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pond-insight-dock-title-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pond-insight-dock-title { margin: 0; font-size: 12.5px; font-weight: 650; white-space: nowrap; }
+.pond-insight-dock-count { font-size: 11px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+.pond-insight-dock-controls { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.pond-insight-dock-summary { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.pond-insight-dock-badges { display: flex; flex-wrap: wrap; gap: 5px; }
+.pond-insight-dock-badge { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); font-size: 10.5px; font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.pond-insight-dock-badge[data-severity="P0"] { color: var(--dsw-alias-state-error-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 32%, transparent); }
+.pond-insight-dock-badge[data-severity="P1"] { color: var(--dsw-alias-state-warn-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 32%, transparent); }
+.pond-insight-dock-badge[data-severity="P2"] { color: var(--dsw-alias-brand-primary); border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent); }
+.pond-insight-dock-top { display: flex; align-items: flex-start; gap: 5px; margin: 0; min-width: 0; font-size: 11.5px; line-height: 1.45; color: var(--dsw-alias-label-secondary); }
+.pond-insight-dock-top-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pond-insight-dock-list { pointer-events: auto; border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 8px; max-height: min(42vh, 300px); overflow: auto; }
+.pond-insight-dock-list:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; border-radius: 8px; }
+.pond-insight-dock-empty { font-size: 11.5px; color: var(--dsw-alias-label-secondary); line-height: 1.45; }
 .pond-fab { position: absolute; right: 20px; bottom: 20px; z-index: 45; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--dsw-alias-button-primary-fill, var(--dsw-alias-brand-primary)) 50%, var(--dsw-alias-border-l2)); background: var(--dsw-alias-button-primary-fill, var(--dsw-alias-brand-primary)); color: var(--dsw-alias-label-primary-foreground, var(--dsw-alias-label-primary-inverted)); box-shadow: 0 8px 24px color-mix(in srgb, var(--dsw-alias-label-primary) 22%, transparent); cursor: grab; touch-action: none; user-select: none; font-family: inherit; font-size: 13px; font-weight: 600; }
 .pond-fab:hover { background: var(--dsw-alias-button-primary-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 88%, var(--dsw-alias-label-primary))); opacity: 1; }
 .pond-fab:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 3px; }
 .pond-fab:active, .pond-fab-dragging { cursor: grabbing; }
-.pond-has-danmaku .pond-fab { bottom: calc(var(--pond-danmaku-height, 150px) + 30px); }
 .pond-agent-body { padding: 12px 20px 18px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .pond-agent-log { display: flex; flex-direction: column; gap: 10px; min-height: min(340px, 40vh); max-height: min(66vh, 620px); overflow-y: auto; padding: 2px 4px 2px 2px; }
 .pond-agent-msg { display: flex; }
@@ -284,12 +281,6 @@ function cultureModeLabel(locale, mode) {
 .pond-agent-typing-dot:nth-child(3) { animation-delay: .3s; }
 @keyframes pond-agent-pulse { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pond-agent-typing-dot { animation: none; opacity: .65; } }
-@keyframes pond-danmaku-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) {
-  .pond-danmaku-track { animation: none; }
-  .pond-danmaku-lane { overflow-x: auto; pointer-events: auto; scrollbar-width: thin; }
-  .pond-danmaku-group[aria-hidden="true"] { display: none; }
-}
 .pond-chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .pond-chart-wrap { position: relative; width: 100%; }
 .pond-chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -363,11 +354,11 @@ function cultureModeLabel(locale, mode) {
   .pond-toolbar .pond-field { flex: 1 1 140px; }
   .pond-title { font-size: 18px; }
   .pond-radio-row { gap: 12px; }
-  .pond-danmaku-layer { padding: 0 12px; bottom: 8px; }
+  .pond-insight-dock { left: 12px; bottom: 58px; max-width: calc(100vw - 24px); }
+  .pond-insight-dock-shell { width: min(340px, calc(100vw - 24px)); }
   .pond-fab { right: 12px; bottom: 12px; height: 38px; padding: 0 12px; font-size: 12.5px; }
-  .pond-has-danmaku .pond-fab { bottom: calc(var(--pond-danmaku-height, 150px) + 20px); }
   .pond-content-with-fab .pond-content-inner { padding-bottom: 80px; }
-  .pond-content-with-danmaku .pond-content-inner { padding-bottom: calc(var(--pond-danmaku-height, 150px) + 80px); }
+  .pond-content-with-insight-dock .pond-content-inner { padding-bottom: calc(var(--pond-insight-dock-height, 88px) + 72px); }
 }
 @media (max-width: 520px) {
   .pond-form-grid, .pond-form-grid-3, .pond-form-grid-4, .pond-meta-grid { grid-template-columns: 1fr; }
@@ -1180,17 +1171,14 @@ function cultureModeLabel(locale, mode) {
             `Source: ${workspace.source?.baseName || '—'}${workspace.source?.fileName ? ` (${workspace.source.fileName})` : ''} · last import ${formatDateTime(workspace.source?.importedAt, locale)}`)));
     }
 
-    function InsightsDanmaku({ insights, locale }) {
-      const [paused, setPaused] = useState(false);
+    function InsightsDock({ insights, locale }) {
       const [expanded, setExpanded] = useState(false);
       const shellRef = useRef(null);
       const items = Array.isArray(insights) ? insights : [];
-      const lanes = items.length > 1
-        ? [
-          items.filter((_, index) => index % 2 === 0),
-          items.filter((_, index) => index % 2 === 1),
-        ]
-        : items.length === 1 ? [items.slice()] : [];
+      const severityCounts = ['P0', 'P1', 'P2', 'P3']
+        .map((severity) => [severity, items.filter((item) => item.severity === severity).length])
+        .filter(([, count]) => count > 0);
+      const topInsight = items[0] || null;
       useEffect(() => {
         if (!items.length && expanded) setExpanded(false);
       }, [items.length, expanded]);
@@ -1199,82 +1187,70 @@ function cultureModeLabel(locale, mode) {
         const root = shell && shell.closest ? shell.closest('.pond-root') : null;
         if (!shell || !root) return undefined;
         const updateHeight = () => {
-          root.style.setProperty('--pond-danmaku-height', `${Math.ceil(shell.getBoundingClientRect().height)}px`);
+          root.style.setProperty('--pond-insight-dock-height', `${Math.ceil(shell.getBoundingClientRect().height)}px`);
         };
         updateHeight();
         const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateHeight) : null;
         if (observer) observer.observe(shell);
         return () => {
           if (observer) observer.disconnect();
-          root.style.removeProperty('--pond-danmaku-height');
+          root.style.removeProperty('--pond-insight-dock-height');
         };
-      }, []);
-      return h('div', { className: 'pond-danmaku-layer' },
+      }, [expanded, items.length]);
+      return h('div', { className: 'pond-insight-dock' },
         h('section', {
           ref: shellRef,
-          className: 'pond-danmaku-shell',
-          'data-paused': paused ? 'true' : 'false',
+          className: 'pond-insight-dock-shell',
           'data-expanded': expanded ? 'true' : 'false',
-          'aria-label': T(locale, '智能洞察弹幕', 'Insights danmaku'),
+          'aria-label': T(locale, '智能洞察', 'Insights'),
         },
-        h('div', { className: 'pond-danmaku-head' },
-          h('div', { className: 'pond-danmaku-title-wrap' },
-            h('h2', { className: 'pond-danmaku-title' }, T(locale, '智能洞察', 'Insights')),
-            h('span', { className: 'pond-danmaku-count' }, T(locale, `共 ${items.length} 条`, `${items.length} findings`))),
+        h('div', { className: 'pond-insight-dock-head' },
+          h('div', { className: 'pond-insight-dock-title-wrap' },
+            h(Icon, { name: 'spark', size: 15 }),
+            h('h2', { className: 'pond-insight-dock-title' }, T(locale, '智能洞察', 'Insights')),
+            h('span', { className: 'pond-insight-dock-count' }, T(locale, `共 ${items.length} 条`, `${items.length} findings`))),
           items.length
-            ? h('div', { className: 'pond-danmaku-controls' },
-              h(Button, {
-                size: 'sm', variant: 'ghost',
-                onClick: () => setPaused((value) => !value),
-              }, paused ? T(locale, '继续播放', 'Resume') : T(locale, '暂停弹幕', 'Pause')),
+            ? h('div', { className: 'pond-insight-dock-controls' },
               h(Button, {
                 size: 'sm', variant: 'ghost', 'aria-expanded': expanded,
-                'aria-controls': expanded ? 'pond-danmaku-list' : undefined,
+                'aria-controls': expanded ? 'pond-insight-dock-list' : undefined,
                 onClick: () => setExpanded((value) => !value),
-              }, expanded ? T(locale, '收起列表', 'Hide list') : T(locale, '展开列表', 'Show list')))
+              }, expanded ? T(locale, '收起', 'Hide') : T(locale, '展开', 'Show')))
             : null),
         items.length
-          ? h('div', { className: 'pond-danmaku-lanes', 'aria-hidden': 'true' },
-            lanes.map((laneItems, laneIndex) => {
-              const duration = Math.max(22, laneItems.length * 7 + laneIndex * 5);
-              const group = (duplicate) => h('div', {
-                key: duplicate ? 'duplicate' : 'primary',
-                className: 'pond-danmaku-group',
-                'aria-hidden': duplicate ? 'true' : undefined,
-              }, laneItems.map((insight, index) => h('span', {
-                key: `${duplicate ? 'd' : 'p'}-${insight.code}-${insight.pondId || 'global'}-${index}`,
-                className: 'pond-danmaku-pill',
-                'data-severity': insight.severity,
+          ? (expanded
+            ? h('div', {
+              id: 'pond-insight-dock-list',
+              className: 'pond-insight-dock-list',
+              role: 'region',
+              'aria-label': T(locale, '全部智能洞察', 'All insights'),
+              tabIndex: 0,
+            },
+              h('div', { className: 'pond-insights' }, items.map((insight, index) => h('div', {
+                key: `${insight.code}-${insight.pondId || 'global'}-${index}`,
+                className: 'pond-insight',
                 'data-tone': insight.tone || 'info',
               },
               h('span', { className: 'pond-severity', 'data-severity': insight.severity }, insight.severity),
-              h('span', { className: 'pond-danmaku-pill-text' }, insight.title))));
-              return h('div', { key: `lane-${laneIndex}`, className: 'pond-danmaku-lane' },
-                h('div', {
-                  className: 'pond-danmaku-track',
-                  style: { animationDuration: `${duration}s`, animationDelay: laneIndex ? '-7s' : undefined },
-                }, group(false), group(true)));
-            }))
-          : h('div', { className: 'pond-danmaku-empty' },
-            T(locale, '当前没有触发的风险洞察，继续记录投喂与水质数据。', 'No findings triggered; keep recording feed and water samples.')),
-        expanded && items.length
-          ? h('div', {
-            id: 'pond-danmaku-list',
-            className: 'pond-danmaku-list',
-            role: 'region',
-            'aria-label': T(locale, '全部智能洞察', 'All insights'),
-            tabIndex: 0,
-          },
-            h('div', { className: 'pond-insights' }, items.map((insight, index) => h('div', {
-              key: `${insight.code}-${insight.pondId || 'global'}-${index}`,
-              className: 'pond-insight',
-              'data-tone': insight.tone || 'info',
-            },
-            h('span', { className: 'pond-severity', 'data-severity': insight.severity }, insight.severity),
-            h('div', { className: 'pond-insight-body' },
-              h('p', { className: 'pond-insight-title' }, insight.title),
-              h('p', { className: 'pond-insight-detail' }, insight.detail))))))
-          : null));
+              h('div', { className: 'pond-insight-body' },
+                h('p', { className: 'pond-insight-title' }, insight.title),
+                h('p', { className: 'pond-insight-detail' }, insight.detail))))))
+            : h('div', { className: 'pond-insight-dock-summary' },
+              severityCounts.length
+                ? h('div', { className: 'pond-insight-dock-badges' },
+                  severityCounts.map(([severity, count]) => h('span', {
+                    key: severity,
+                    className: 'pond-insight-dock-badge',
+                    'data-severity': severity,
+                  }, `${severity} × ${count}`)))
+                : null,
+              topInsight
+                ? h('p', { className: 'pond-insight-dock-top' },
+                  h('span', { className: 'pond-severity', 'data-severity': topInsight.severity }, topInsight.severity),
+                  h('span', { className: 'pond-insight-dock-top-text' }, topInsight.title))
+                : null))
+          : h('div', { className: 'pond-insight-dock-empty' },
+            T(locale, '当前没有触发的风险洞察，继续记录投喂与水质数据。', 'No findings triggered; keep recording feed and water samples.'))));
     }
 
     function FeedFormModal({ record, ponds, farmId, locale, onClose, onSaved, notify }) {
@@ -3032,8 +3008,8 @@ function cultureModeLabel(locale, mode) {
           `Dataset ${source.baseName || '—'} (${source.fileName}) · last import ${formatDateTime(source.importedAt, locale)}`)
         : T(locale, '尚未导入文件；可直接添加塘口并录入记录，导入仅作为批量/备用方式。', 'No file imported yet; add ponds and records directly — import is only a batch/backup option.');
       const headerSubtitle = `${workspace.location ? `${workspace.location} · ` : ''}${T(locale, '养殖数据工作台', 'Pond data studio')} · ${datasetInfo}`;
-      const showDanmaku = tab === 'overview' && (analysis.ponds?.length || 0) > 0;
-      const rootClass = `pond-ui pond-root pond-has-fab${showDanmaku ? ' pond-has-danmaku' : ''}`;
+        const showInsightDock = tab === 'overview' && (analysis.ponds?.length || 0) > 0;
+        const rootClass = 'pond-ui pond-root pond-has-fab';
       const dragPosition = fabDragging && fabDrag.current
         ? { left: fabDrag.current.left, top: fabDrag.current.top }
         : null;
@@ -3096,7 +3072,7 @@ function cultureModeLabel(locale, mode) {
             },
             item.label,
             item.count !== undefined ? h('span', { className: 'pond-tab-count' }, String(item.count)) : null)))),
-        h('div', { className: `pond-content pond-content-with-fab${showDanmaku ? ' pond-content-with-danmaku' : ''}` },
+            h('div', { className: `pond-content pond-content-with-fab${showInsightDock ? ' pond-content-with-insight-dock' : ''}` },
           h('div', {
             className: 'pond-content-inner',
             id: 'pond-panel-active',
@@ -3116,7 +3092,7 @@ function cultureModeLabel(locale, mode) {
             onEditPond: (pond) => setPondForm(pond),
           }) : null,
           tab === 'import' ? h(ImportTab, { workspace, analysis, farmId, locale, notify, onChanged: applyData, askConfirm: setConfirmRequest }) : null)),
-        showDanmaku ? h(InsightsDanmaku, { insights: analysis.insights || [], locale }) : null,
+        showInsightDock ? h(InsightsDock, { insights: analysis.insights || [], locale }) : null,
         h('button', {
           ref: fabRef,
           type: 'button',
