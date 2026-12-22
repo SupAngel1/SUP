@@ -104,6 +104,15 @@ window.__ModuleLoader__.load({
     };
 
     const POND_COLORS = [C.brand, C.ok, C.warn, C.error, C.idle];
+    const WATER_TREND_METRICS = [
+      { key: 'ph', zh: 'pH', en: 'pH', color: C.brand, unit: '', digits: 2, minValue: 7 },
+      { key: 'ammonia', zh: '氨氮', en: 'Ammonia', color: C.error, unit: 'mg/L', digits: 2 },
+      { key: 'nitrite', zh: '亚盐', en: 'Nitrite', color: C.warn, unit: 'mg/L', digits: 2 },
+      { key: 'alkalinity', zh: '总碱', en: 'Alkalinity', color: C.ok, unit: 'mg/L', digits: 1 },
+      { key: 'hardness', zh: '总硬', en: 'Hardness', color: C.idle, unit: 'mg/L', digits: 1 },
+      { key: 'calcium', zh: '钙', en: 'Calcium', color: `color-mix(in srgb, ${C.brand} 46%, ${C.warn})`, unit: 'mg/L', digits: 1 },
+      { key: 'magnesium', zh: '镁', en: 'Magnesium', color: `color-mix(in srgb, ${C.ok} 46%, ${C.idle})`, unit: 'mg/L', digits: 1 },
+    ];
     const AGENT_HISTORY_RETENTION_MS = 3 * 24 * 60 * 60 * 1000;
     const AGENT_HISTORY_LIMIT = 1000;
     const MAX_AGENT_ATTACHMENTS = 8;
@@ -594,6 +603,138 @@ function cultureModeLabel(locale, mode) {
   border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 35%, var(--pond-hairline));
   box-shadow: 0 2px 4px color-mix(in srgb, black 6%, transparent), 0 20px 48px color-mix(in srgb, black 13%, transparent);
 }
+.pond-block-card {
+  cursor: pointer;
+  transition: transform .22s var(--pond-ease), box-shadow .22s var(--pond-ease), border-color .22s var(--pond-ease);
+}
+.pond-block-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 35%, var(--pond-hairline));
+  box-shadow: 0 2px 4px color-mix(in srgb, black 6%, transparent), 0 20px 48px color-mix(in srgb, black 13%, transparent);
+}
+.pond-block-card:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 48%, var(--pond-hairline));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent), var(--pond-shadow-card);
+}
+.pond-block-enter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--dsw-alias-brand-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform .18s var(--pond-ease);
+}
+.pond-block-card:hover .pond-block-enter { transform: translateX(2px); }
+.pond-section-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.pond-section-nav-title {
+  margin: 0;
+  min-width: 0;
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -.015em;
+}
+.pond-scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pond-scope-label { font-weight: 600; }
+.pond-scope-select { width: auto; min-width: 132px; height: 34px; }
+.pond-metric-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.pond-metric-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 72%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 54%, transparent);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .18s var(--pond-ease), color .18s var(--pond-ease), border-color .18s var(--pond-ease), box-shadow .18s var(--pond-ease);
+}
+.pond-metric-chip:hover {
+  color: var(--dsw-alias-label-primary);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 82%, var(--dsw-alias-bg-layer-2));
+}
+.pond-metric-chip[aria-pressed="true"] {
+  color: var(--dsw-alias-label-primary);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 92%, var(--dsw-alias-brand-primary) 6%);
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 34%, var(--dsw-alias-border-l2));
+  box-shadow: 0 1px 2px color-mix(in srgb, black 6%, transparent);
+}
+.pond-metric-chip:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent);
+}
+.pond-metric-chip-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  opacity: .55;
+}
+.pond-metric-chip[aria-pressed="true"] .pond-metric-chip-dot { opacity: 1; }
+.pond-water-scope { margin: 1px 0 2px; line-height: 1.5; }
+.pond-water-trend { display: flex; flex-direction: column; gap: 8px; }
+.pond-water-panel { min-width: 0; }
+.pond-water-panel + .pond-water-panel {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--pond-hairline);
+}
+.pond-water-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 3px;
+}
+.pond-water-panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+.pond-water-panel-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-bg-layer-1) 72%, transparent);
+}
+.pond-water-panel-unit { color: var(--dsw-alias-label-secondary); font-size: 11px; font-weight: 500; }
+.pond-water-panel-latest {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .pond-farm-summary { border-radius: 14px; padding: 12px 14px; }
 .pond-add-farm, .pond-file-drop {
   border-style: dashed;
@@ -964,6 +1105,11 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
   .pond-kpi-value { font-size: 24px; }
   .pond-pond-card { padding: 16px; gap: 12px; border-radius: 18px; }
   .pond-card-head { margin-bottom: 14px; }
+  .pond-section-nav { gap: 8px; }
+  .pond-section-nav-title { font-size: 18px; }
+  .pond-scope { margin-left: 0; }
+  .pond-metric-chip { height: 28px; padding: 0 10px; font-size: 11.5px; }
+  .pond-water-panel-head { align-items: flex-start; }
   .pond-content-with-fab .pond-content-inner { padding-bottom: 92px; }
   .pond-content-with-insight-dock .pond-content-inner { padding-bottom: calc(var(--pond-insight-dock-height, 88px) + 80px); }
   .pond-fab { right: 16px; bottom: 16px; height: 42px; padding: 0 15px; }
@@ -981,6 +1127,7 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
 @media (prefers-reduced-motion: reduce) {
   .pond-ui *, .pond-ui *::before, .pond-ui *::after { transition-duration: .001ms !important; animation-duration: .001ms !important; }
   .pond-farm-card:hover { transform: none; }
+  .pond-block-card:hover { transform: none; }
   .pond-add-farm:hover:not(:disabled) { transform: none; }
   .pond-btn:active:not(:disabled) { transform: none; }
 }
@@ -1511,12 +1658,18 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
             h(Button, { variant: request.tone === 'danger' ? 'danger' : 'primary', disabled: busy, onClick: confirm }, busy ? T(locale, '处理中…', 'Working…') : (request.confirmLabel || T(locale, '确认', 'Confirm'))))));
     }
 
-    function niceScale(maxValue) {
+    function niceScale(maxValue, minValue = 0) {
       const tickCount = 5;
-      if (!Number.isFinite(maxValue) || maxValue <= 0) {
-        return { max: 1, ticks: [0, 0.2, 0.4, 0.6, 0.8, 1] };
+      const safeMin = Number.isFinite(minValue) ? minValue : 0;
+      if (!Number.isFinite(maxValue) || maxValue <= safeMin) {
+        return {
+          min: safeMin,
+          max: safeMin + 1,
+          ticks: [safeMin, safeMin + 0.2, safeMin + 0.4, safeMin + 0.6, safeMin + 0.8, safeMin + 1]
+            .map((value) => Number(value.toFixed(10))),
+        };
       }
-      const rough = maxValue / tickCount;
+      const rough = (maxValue - safeMin) / tickCount;
       const magnitude = 10 ** Math.floor(Math.log10(rough));
       const normalized = rough / magnitude;
       let step;
@@ -1525,15 +1678,90 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
       else if (normalized <= 2.5) step = 2.5 * magnitude;
       else if (normalized <= 5) step = 5 * magnitude;
       else step = 10 * magnitude;
+      const min = Math.floor((safeMin + 1e-9) / step) * step;
       const max = Math.ceil((maxValue - 1e-9) / step) * step;
       const ticks = [];
-      for (let value = 0; value <= max + step * 1e-6; value += step) {
+      for (let value = min; value <= max + step * 1e-6; value += step) {
         ticks.push(Number(value.toFixed(10)));
       }
-      return { max, ticks };
+      return { min, max, ticks };
     }
 
-    function LineChart({ dates, series, locale, yUnit, formatY, thresholds = [], emptyText, ariaLabel }) {
+    function buildFeedTrendData(feedRows, ponds, selectedPondId) {
+      const selectedId = selectedPondId && selectedPondId !== 'all' ? selectedPondId : null;
+      const pondList = selectedId ? ponds.filter((pond) => pond.id === selectedId) : ponds;
+      const pondIds = new Set(pondList.map((pond) => pond.id));
+      const rows = feedRows.filter((row) => pondIds.has(row.pondId));
+      const dates = [...new Set(rows.map((row) => row.date))].sort();
+      const pondIndex = new Map(ponds.map((pond, index) => [pond.id, index]));
+      const series = pondList.map((pond) => {
+        const byDate = new Map();
+        for (const row of rows) {
+          if (row.pondId !== pond.id) continue;
+          byDate.set(row.date, (byDate.get(row.date) || 0) + (Number(row.totalJin) || 0));
+        }
+        return {
+          key: pond.id,
+          name: pond.name,
+          color: POND_COLORS[(pondIndex.get(pond.id) || 0) % POND_COLORS.length],
+          values: dates.map((date) => (byDate.has(date) ? byDate.get(date) : null)),
+        };
+      });
+      return { dates, series };
+    }
+
+    function buildWaterTrendData(waterRows, ponds, selectedPondId, metricKeys, locale) {
+      const selectedId = selectedPondId && selectedPondId !== 'all' ? selectedPondId : null;
+      const pondIds = new Set((selectedId ? ponds.filter((pond) => pond.id === selectedId) : ponds).map((pond) => pond.id));
+      const rows = waterRows.filter((row) => pondIds.has(row.pondId));
+      const dates = [...new Set(rows.map((row) => row.date))].sort();
+      const series = metricKeys.map((key) => {
+        const metric = WATER_TREND_METRICS.find((item) => item.key === key);
+        if (!metric) return null;
+        const byDate = new Map();
+        for (const row of rows) {
+          const value = row[key];
+          if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+          byDate.set(row.date, byDate.has(row.date) ? Math.max(byDate.get(row.date), value) : value);
+        }
+        return {
+          key,
+          name: T(locale, metric.zh, metric.en),
+          color: metric.color,
+          unit: metric.unit,
+          digits: metric.digits,
+          minValue: metric.minValue || 0,
+          values: dates.map((date) => (byDate.has(date) ? byDate.get(date) : null)),
+        };
+      }).filter(Boolean);
+      return { dates, series };
+    }
+
+    function waterTrendThresholds(metricKey, thresholds, locale) {
+      const source = thresholds || {};
+      if (metricKey === 'ph') {
+        const low = source.ph?.dangerMin ?? 7.5;
+        const high = source.ph?.dangerMax ?? 9.0;
+        return [
+          { value: low, color: C.error, label: T(locale, `危险下限 ${fmtNum(low, 1)}`, `Danger low ${fmtNum(low, 1)}`) },
+          { value: high, color: C.error, label: T(locale, `危险上限 ${fmtNum(high, 1)}`, `Danger high ${fmtNum(high, 1)}`) },
+        ];
+      }
+      if (metricKey === 'ammonia') {
+        const value = source.ammonia?.danger ?? 0.5;
+        return [{ value, color: C.error, label: T(locale, `氨氮危险 ${fmtNum(value, 2)}`, `Ammonia danger ${fmtNum(value, 2)}`) }];
+      }
+      if (metricKey === 'nitrite') {
+        const value = source.nitrite?.danger ?? 0.3;
+        return [{ value, color: C.warn, label: T(locale, `亚盐危险 ${fmtNum(value, 2)}`, `Nitrite danger ${fmtNum(value, 2)}`) }];
+      }
+      return [];
+    }
+
+    function LineChart({
+      dates, series, locale, yUnit, formatY, thresholds = [], emptyText, ariaLabel,
+      height = 260, showXAxis = true, showLegend = true, minValue = 0,
+    }) {
       const [hover, setHover] = React.useState(null);
       const safeDates = Array.isArray(dates) ? dates : [];
       const safeSeries = Array.isArray(series) ? series : [];
@@ -1545,16 +1773,20 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
       }
 
       const W = 820;
-      const H = 260;
-      const pad = { left: 54, right: 16, top: 16, bottom: 34 };
+      const H = height;
+      const pad = { left: 54, right: 16, top: 16, bottom: showXAxis ? 34 : 14 };
       const plotW = W - pad.left - pad.right;
       const plotH = H - pad.top - pad.bottom;
       const allValues = usableSeries.flatMap((item) => item.values).filter((value) => Number.isFinite(value));
       const maxValue = Math.max(...allValues, ...usableThresholds.map((item) => item.value), 0);
-      const scale = niceScale(maxValue);
+      const minValueSafe = Number.isFinite(minValue) ? minValue : 0;
+      const scale = niceScale(maxValue, Math.min(minValueSafe, ...allValues, ...usableThresholds.map((item) => item.value)));
       const n = safeDates.length;
       const xAt = (index) => (n <= 1 ? pad.left + plotW / 2 : pad.left + (index / (n - 1)) * plotW);
-      const yAt = (value) => pad.top + plotH - (Math.max(0, value) / scale.max) * plotH;
+      const yAt = (value) => {
+        const clamped = Math.max(scale.min, Math.min(scale.max, value));
+        return pad.top + plotH - ((clamped - scale.min) / (scale.max - scale.min)) * plotH;
+      };
       const yFormat = formatY || ((value) => fmtNum(value, value >= 100 ? 0 : 2));
       const tickIndices = [];
       if (n <= 7) {
@@ -1592,10 +1824,10 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
         h('span', { style: { fontVariantNumeric: 'tabular-nums' } }, fmtNum(item.values[hover], 2)))));
 
       return h('div', null,
-        h('div', { className: 'pond-chart-legend' },
+        showLegend ? h('div', { className: 'pond-chart-legend' },
           usableSeries.map((item) => h('span', { key: item.key, className: 'pond-chart-legend-item' },
             h('span', { className: 'pond-chart-swatch', style: { background: item.color } }),
-            item.name))),
+            item.name))) : null,
         h('div', { className: 'pond-chart-wrap' },
           h('svg', {
             viewBox: `0 0 ${W} ${H}`,
@@ -1613,12 +1845,12 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
               h('line', { x1: pad.left, x2: W - pad.right, y1: y, y2: y, stroke: C.border1, strokeWidth: 1, vectorEffect: 'non-scaling-stroke' }),
               h('text', { x: pad.left - 8, y: y + 3.5, fontSize: 10.5, fill: C.muted, textAnchor: 'end' }, yFormat(tick)));
           }),
-          tickIndices.map((index) => h('g', { key: `x-${index}` },
+          showXAxis ? tickIndices.map((index) => h('g', { key: `x-${index}` },
             h('line', {
               x1: xAt(index), x2: xAt(index), y1: pad.top, y2: pad.top + plotH,
               stroke: C.border1, strokeWidth: 1, strokeDasharray: '2 5', opacity: .55, vectorEffect: 'non-scaling-stroke',
             }),
-            h('text', { x: xAt(index), y: H - 10, fontSize: 10.5, fill: C.muted, textAnchor: 'middle' }, fmtDateShort(safeDates[index])))),
+            h('text', { x: xAt(index), y: H - 10, fontSize: 10.5, fill: C.muted, textAnchor: 'middle' }, fmtDateShort(safeDates[index])))) : null,
           usableThresholds.map((item, index) => {
             if (item.value > scale.max) return null;
             const y = yAt(item.value);
@@ -1772,14 +2004,32 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
           h(Button, { size: 'sm', variant: 'ghost', icon: 'right', disabled: page >= pages, onClick: () => onPage(page + 1) }, T(locale, '下一页', 'Next'))));
     }
 
-    function OverviewTab({ workspace, analysis, locale, navigate, onAddPond }) {
-      const [feedPondId, setFeedPondId] = useState('all');
-      const [waterPondId, setWaterPondId] = useState('');
-      const [kpiPondId, setKpiPondId] = useState('all');
+    function PondScopeSelect({ value, ponds, locale, onChange }) {
+      return h('label', { className: 'pond-scope' },
+        h('span', { className: 'pond-scope-label' }, T(locale, '塘口', 'Pond')),
+        h('select', {
+          className: 'pond-select pond-scope-select',
+          value,
+          disabled: !ponds.length,
+          'aria-label': T(locale, '切换当前塘口', 'Switch current pond'),
+          onChange: (event) => onChange(event.target.value),
+        },
+        h('option', { value: 'all' }, T(locale, '全部塘口', 'All ponds')),
+        ponds.map((pond) => h('option', { key: pond.id, value: pond.id }, pond.name))));
+    }
+
+    function PondSectionHeader({ title, locale, ponds, pondId, onPondChange, onBack }) {
+      return h('div', { className: 'pond-section-nav' },
+        h(Button, { size: 'sm', variant: 'ghost', icon: 'left', onClick: onBack }, T(locale, '返回总览', 'Overview')),
+        h('h2', { className: 'pond-section-nav-title' }, title),
+        h(PondScopeSelect, { value: pondId, ponds, locale, onChange: onPondChange }));
+    }
+
+    function OverviewTab({ workspace, analysis, locale, navigate, onAddPond, selectedPondId, onSelectPond }) {
       const ponds = analysis.ponds;
       const summary = analysis.summary;
 
-      const selectedKpiPond = kpiPondId === 'all' ? null : ponds.find((pond) => pond.id === kpiPondId) || null;
+      const selectedKpiPond = selectedPondId === 'all' ? null : ponds.find((pond) => pond.id === selectedPondId) || null;
       const kpiPondFilter = selectedKpiPond ? selectedKpiPond.id : 'all';
       const kpiPondSub = selectedKpiPond
         ? T(locale,
@@ -1810,90 +2060,27 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
         value: kpiPondFilter,
         ponds,
         locale,
-        onChange: setKpiPondId,
+        onChange: onSelectPond,
       });
 
-      const pondIndex = useMemo(() => new Map(ponds.map((pond, index) => [pond.id, index])), [ponds]);
-      const colorFor = useCallback(
-        (pondId) => POND_COLORS[(pondIndex.get(pondId) || 0) % POND_COLORS.length],
-        [pondIndex],
-      );
-      const feedRows = workspace.data.feed;
-      const feedPondIds = useMemo(
-        () => (feedPondId === 'all' ? ponds.map((pond) => pond.id) : [feedPondId]),
-        [feedPondId, ponds],
-      );
-      const feedDates = useMemo(() => {
-        const ids = new Set(feedPondIds);
-        return [...new Set(feedRows.filter((row) => ids.has(row.pondId)).map((row) => row.date))].sort();
-      }, [feedPondIds, feedRows]);
-      const feedSeries = useMemo(() => {
-        const ids = new Set(feedPondIds);
-        return ponds
-          .filter((pond) => ids.has(pond.id))
-          .map((pond) => {
-            const byDate = new Map();
-            for (const row of feedRows) {
-              if (row.pondId === pond.id) byDate.set(row.date, (byDate.get(row.date) || 0) + (Number(row.totalJin) || 0));
-            }
-            return {
-              key: pond.id,
-              name: pond.name,
-              color: colorFor(pond.id),
-              values: feedDates.map((date) => (byDate.has(date) ? byDate.get(date) : null)),
-            };
-          });
-      }, [colorFor, feedDates, feedPondIds, feedRows, ponds]);
-
-      const defaultWaterPondId = useMemo(() => {
-        const risky = ponds.find((pond) => pond.water.dangerSamples > 0);
-        if (risky) return risky.id;
-        const watching = ponds.find((pond) => pond.water.watchSamples > 0);
-        if (watching) return watching.id;
-        return ponds.find((pond) => pond.water.count > 0)?.id || '';
-      }, [ponds]);
-      const effectiveWaterPondId = ponds.some((pond) => pond.id === waterPondId) ? waterPondId : defaultWaterPondId;
-      const waterPond = ponds.find((pond) => pond.id === effectiveWaterPondId) || null;
-      const waterPondOptions = ponds.filter((pond) => pond.water.count > 0);
-      const waterRows = useMemo(
-        () => (waterPond ? workspace.data.water.filter((row) => row.pondId === waterPond.id) : []),
-        [waterPond, workspace.data.water],
-      );
-      const waterDates = useMemo(() => [...new Set(waterRows.map((row) => row.date))].sort(), [waterRows]);
-      const waterSeries = useMemo(() => {
-        if (!waterPond || !waterDates.length) return [];
-        const dailyMax = (field) => {
-          const map = new Map();
-          for (const row of waterRows) {
-            const value = row[field];
-            if (typeof value !== 'number' || !Number.isFinite(value)) continue;
-            map.set(row.date, map.has(row.date) ? Math.max(map.get(row.date), value) : value);
-          }
-          return waterDates.map((date) => (map.has(date) ? map.get(date) : null));
-        };
-        return [
-          { key: 'ammonia', name: T(locale, '氨氮', 'Ammonia'), color: C.error, values: dailyMax('ammonia') },
-          { key: 'nitrite', name: T(locale, '亚盐', 'Nitrite'), color: C.warn, values: dailyMax('nitrite') },
-        ];
-      }, [locale, waterDates, waterPond, waterRows]);
       const thresholds = analysis.thresholds || {};
-      const feedThresholds = [
-        {
-          value: thresholds.ammonia?.danger ?? 0.5,
-          color: C.error,
-          label: T(locale, `氨氮危险 ${fmtNum(thresholds.ammonia?.danger ?? 0.5, 2)}`, `Ammonia danger ${fmtNum(thresholds.ammonia?.danger ?? 0.5, 2)}`),
-        },
-        {
-          value: thresholds.nitrite?.danger ?? 0.3,
-          color: C.warn,
-          label: T(locale, `亚盐危险 ${fmtNum(thresholds.nitrite?.danger ?? 0.3, 2)}`, `Nitrite danger ${fmtNum(thresholds.nitrite?.danger ?? 0.3, 2)}`),
-        },
+      const feedTrend = useMemo(
+        () => buildFeedTrendData(workspace.data.feed, ponds, selectedPondId),
+        [ponds, selectedPondId, workspace.data.feed],
+      );
+      const waterTrend = useMemo(
+        () => buildWaterTrendData(workspace.data.water, ponds, selectedPondId, ['ammonia', 'nitrite'], locale),
+        [locale, ponds, selectedPondId, workspace.data.water],
+      );
+      const waterPreviewThresholds = [
+        ...waterTrendThresholds('ammonia', thresholds, locale),
+        ...waterTrendThresholds('nitrite', thresholds, locale),
       ];
       if (!ponds.length) {
         return h('div', { className: 'pond-card' },
           h(EmptyState, {
             title: T(locale, '还没有塘口，先添加一口塘', 'No ponds yet; add one first'),
-            description: T(locale, '直接添加塘口档案后，就可以在这里查看分析，并在「投喂记录」「水质记录」中手工录入数据。已有 .base 文件时，也可以在「导入 / 备份」中批量导入。', 'Add a pond profile to see its analysis here and enter feed and water records manually. If you already have a .base file, you can batch-import it under Import / backup.'),
+            description: T(locale, '直接添加塘口档案后，就可以在这里查看分析，并进入饲料板块或水质板块录入数据。已有 .base 文件时，也可以在「导入 / 备份」中批量导入。', 'Add a pond profile to see its analysis here and enter feed and water data from the Feed and Water sections. If you already have a .base file, you can batch-import it under Import / backup.'),
             action: h('div', { className: 'pond-inline-actions', style: { justifyContent: 'center' } },
             h(Button, { variant: 'primary', icon: 'plus', onClick: onAddPond }, T(locale, '添加塘口', 'Add pond')),
               h(Button, { icon: 'upload', onClick: () => navigate('import') }, T(locale, '导入已有文件（备用）', 'Import existing file (backup)'))),
@@ -1924,54 +2111,64 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
           })),
 
         h('div', { className: 'pond-chart-grid' },
-          h('section', { className: 'pond-card' },
+          h('section', {
+            className: 'pond-card pond-block-card',
+            role: 'button',
+            tabIndex: 0,
+            'aria-label': T(locale, '进入饲料板块', 'Open feed section'),
+            onClick: () => navigate('feed'),
+            onKeyDown: (event) => {
+              if (event.key !== 'Enter' && event.key !== ' ') return;
+              event.preventDefault();
+              navigate('feed');
+            },
+          },
             h('div', { className: 'pond-card-head' },
               h('div', null,
-                h('h2', { className: 'pond-card-title' }, T(locale, '日投喂量走势', 'Daily feed trend')),
-                h('p', { className: 'pond-card-desc' }, T(locale, '单位：斤/天。没有记录的日期不绘制数据点；超过 14 天的断档会断开折线。', 'Unit: jin/day. Dates without records have no marker; gaps longer than 14 days break the line.'))),
+                h('h2', { className: 'pond-card-title' }, T(locale, '饲料板块', 'Feed section')),
+                h('p', { className: 'pond-card-desc' }, T(locale, '点击进入：放大的投喂曲线与投喂记录。单位：斤/天；没有记录的日期不绘制数据点；超过 14 天的断档会断开折线。', 'Open for an enlarged feed curve and feed records. Unit: jin/day. Dates without records have no marker; gaps longer than 14 days break the line.'))),
               h('div', { className: 'pond-card-tools' },
-                h('select', {
-                  className: 'pond-select pond-select-inline',
-                  value: feedPondId,
-                  'aria-label': T(locale, '选择投喂走势塘口', 'Choose pond for feed trend'),
-                  onChange: (event) => setFeedPondId(event.target.value),
-                },
-                h('option', { value: 'all' }, T(locale, '全部塘口', 'All ponds')),
-                ponds.map((pond) => h('option', { key: pond.id, value: pond.id }, pond.name))))),
+                h('span', { className: 'pond-block-enter' },
+                  T(locale, '进入', 'Open'),
+                  h(Icon, { name: 'right', size: 14 })))),
             h(LineChart, {
-              dates: feedDates,
-              series: feedSeries,
+              dates: feedTrend.dates,
+              series: feedTrend.series,
               locale,
               yUnit: T(locale, '斤/天', 'jin/day'),
               formatY: (value) => fmtNum(value, value >= 100 ? 0 : 1),
               emptyText: T(locale, '暂无投喂数据', 'No feed data yet'),
-              ariaLabel: T(locale, '日投喂量走势图', 'Daily feed trend chart'),
+              ariaLabel: T(locale, '饲料板块投喂曲线', 'Feed section feed curve'),
             })),
-          h('section', { className: 'pond-card' },
+          h('section', {
+            className: 'pond-card pond-block-card',
+            role: 'button',
+            tabIndex: 0,
+            'aria-label': T(locale, '进入水质板块', 'Open water section'),
+            onClick: () => navigate('water'),
+            onKeyDown: (event) => {
+              if (event.key !== 'Enter' && event.key !== ' ') return;
+              event.preventDefault();
+              navigate('water');
+            },
+          },
             h('div', { className: 'pond-card-head' },
               h('div', null,
-                h('h2', { className: 'pond-card-title' }, T(locale, '氨氮与亚盐趋势', 'Ammonia and nitrite trend')),
-                h('p', { className: 'pond-card-desc' }, T(locale, `单位：mg/L。同一天多次检测时取最大值。虚线为危险线：氨氮 ${fmtNum(thresholds.ammonia?.danger ?? 0.5, 2)}、亚盐 ${fmtNum(thresholds.nitrite?.danger ?? 0.3, 2)}；预警参考线：氨氮 ${fmtNum(thresholds.ammonia?.warn ?? 0.2, 2)}、亚盐 ${fmtNum(thresholds.nitrite?.warn ?? 0.1, 2)}。`, `Unit: mg/L; daily maximum when sampled more than once. Dashed lines are danger thresholds: ammonia ${fmtNum(thresholds.ammonia?.danger ?? 0.5, 2)}, nitrite ${fmtNum(thresholds.nitrite?.danger ?? 0.3, 2)}; watch references: ammonia ${fmtNum(thresholds.ammonia?.warn ?? 0.2, 2)}, nitrite ${fmtNum(thresholds.nitrite?.warn ?? 0.1, 2)}.`))),
+                h('h2', { className: 'pond-card-title' }, T(locale, '水质板块', 'Water section')),
+                h('p', { className: 'pond-card-desc' }, T(locale, '点击进入：放大的水质趋势图，可多选 pH、氨氮、亚盐、总碱、总硬、钙、镁。当前预览为氨氮与亚盐；全部塘口取各塘当日最高值。', 'Open for an enlarged water quality trend with multi-select pH, ammonia, nitrite, alkalinity, hardness, calcium and magnesium. Preview shows ammonia and nitrite; all-ponds mode uses the daily maximum across ponds.'))),
               h('div', { className: 'pond-card-tools' },
-                h('select', {
-                  className: 'pond-select pond-select-inline',
-                  value: effectiveWaterPondId,
-                  disabled: !waterPondOptions.length,
-                  'aria-label': T(locale, '选择水质趋势塘口', 'Choose pond for water trend'),
-                  onChange: (event) => setWaterPondId(event.target.value),
-                },
-                waterPondOptions.length
-                  ? waterPondOptions.map((pond) => h('option', { key: pond.id, value: pond.id }, pond.name))
-                  : h('option', { value: '' }, T(locale, '暂无水质记录', 'No water records'))))),
+                h('span', { className: 'pond-block-enter' },
+                  T(locale, '进入', 'Open'),
+                  h(Icon, { name: 'right', size: 14 })))),
             h(LineChart, {
-              dates: waterDates,
-              series: waterSeries,
+              dates: waterTrend.dates,
+              series: waterTrend.series,
               locale,
-              thresholds: waterPond ? feedThresholds : [],
+              thresholds: waterPreviewThresholds,
               yUnit: T(locale, 'mg/L', 'mg/L'),
               formatY: (value) => fmtNum(value, value >= 10 ? 0 : 2),
-              emptyText: T(locale, '当前塘口暂无水质记录', 'No water records for this pond'),
-              ariaLabel: T(locale, '氨氮与亚盐趋势图', 'Ammonia and nitrite trend chart'),
+              emptyText: T(locale, '当前范围暂无水质记录', 'No water records in this scope'),
+              ariaLabel: T(locale, '水质板块预览趋势图', 'Water section preview trend chart'),
             }))),
 
         h('section', { className: 'pond-card' },
@@ -2423,9 +2620,8 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
               saving ? T(locale, '保存中…', 'Saving…') : T(locale, '保存', 'Save')))));
     }
 
-    function FeedTab({ workspace, analysis, farmId, locale, notify, onChanged, askConfirm, initialPondId, navigate, onAddPond }) {
+    function FeedTab({ workspace, analysis, farmId, locale, notify, onChanged, askConfirm, pondFilter = 'all', navigate, onAddPond }) {
       const ponds = workspace.data.ponds;
-      const [pondFilter, setPondFilter] = useState(initialPondId || 'all');
       const [start, setStart] = useState('');
       const [end, setEnd] = useState('');
       const [query, setQuery] = useState('');
@@ -2459,10 +2655,9 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
       }, [end, pondFilter, pondMap, query, start, workspace.data.feed]);
       const { pages, safePage, rows } = usePagedList(filtered, page, pageSize);
       useEffect(() => { if (page > pages) setPage(pages); }, [page, pages]);
-      const filtersActive = pondFilter !== 'all' || Boolean(start) || Boolean(end) || Boolean(query);
+      const filtersActive = Boolean(start) || Boolean(end) || Boolean(query);
 
       function resetFilters() {
-        setPondFilter('all');
         setStart('');
         setEnd('');
         setQuery('');
@@ -2491,6 +2686,9 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
         });
       }
 
+      const onlyPondEmpty = pondFilter !== 'all' && !start && !end && !query
+        && !workspace.data.feed.some((row) => row.pondId === pondFilter);
+
       return h('section', { className: 'pond-card' },
         h('div', { className: 'pond-card-head' },
           h('div', null,
@@ -2499,10 +2697,6 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
           h('div', { className: 'pond-card-tools' },
             h(Button, { variant: 'primary', icon: 'plus', onClick: openNew, disabled: !ponds.length }, T(locale, '新增投喂', 'Add feed')))),
         h('div', { className: 'pond-toolbar' },
-          h(Field, { label: T(locale, '塘口', 'Pond') },
-            h('select', { className: 'pond-select', value: pondFilter, onChange: (event) => setPondFilter(event.target.value) },
-              h('option', { value: 'all' }, T(locale, '全部塘口', 'All ponds')),
-              ponds.map((pond) => h('option', { key: pond.id, value: pond.id }, pond.name)))),
           h(Field, { label: T(locale, '开始日期', 'From') },
             h('input', { className: 'pond-input', type: 'date', value: start, onChange: (event) => setStart(event.target.value) })),
           h(Field, { label: T(locale, '结束日期', 'To') },
@@ -2532,9 +2726,17 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
           })
             : filtered.length === 0
               ? h(EmptyState, {
-              title: T(locale, '没有匹配的投喂记录', 'No matching feed records'),
-              description: T(locale, '调整筛选条件或搜索关键词后再试。', 'Adjust the filters or search term and try again.'),
-              action: filtersActive ? h(Button, { onClick: resetFilters }, T(locale, '重置筛选', 'Reset filters')) : null,
+              title: onlyPondEmpty
+                ? T(locale, '当前塘口暂无投喂记录', 'No feed records for this pond')
+                : T(locale, '没有匹配的投喂记录', 'No matching feed records'),
+              description: onlyPondEmpty
+                ? T(locale, '可在上方切换塘口，或新增一条投喂记录。', 'Switch ponds above or add a feed record.')
+                : T(locale, '调整筛选条件或搜索关键词后再试。', 'Adjust the filters or search term and try again.'),
+              action: filtersActive
+                ? h(Button, { onClick: resetFilters }, T(locale, '重置筛选', 'Reset filters'))
+                : onlyPondEmpty
+                  ? h(Button, { variant: 'primary', icon: 'plus', onClick: openNew, disabled: !ponds.length }, T(locale, '新增投喂', 'Add feed'))
+                  : null,
             })
               : h(React.Fragment, null,
               h('div', { className: 'pond-table-wrap' },
@@ -2577,6 +2779,44 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
           onClose: () => setFormRecord(null),
           onSaved: onChanged,
         }) : null);
+    }
+
+    function FeedSectionPage({
+      workspace, analysis, farmId, locale, notify, onChanged, askConfirm,
+      selectedPondId, onSelectPond, onBack, navigate, onAddPond,
+    }) {
+      const ponds = workspace.data.ponds;
+      const feedTrend = useMemo(
+        () => buildFeedTrendData(workspace.data.feed, ponds, selectedPondId),
+        [ponds, selectedPondId, workspace.data.feed],
+      );
+      return h(React.Fragment, null,
+        h(PondSectionHeader, {
+          title: T(locale, '饲料板块', 'Feed section'),
+          locale,
+          ponds,
+          pondId: selectedPondId,
+          onPondChange: onSelectPond,
+          onBack,
+        }),
+        h('section', { className: 'pond-card pond-detail-card' },
+          h('div', { className: 'pond-card-head' },
+            h('div', null,
+              h('h2', { className: 'pond-card-title' }, T(locale, '投喂曲线', 'Feed curve')),
+              h('p', { className: 'pond-card-desc' }, T(locale, '单位：斤/天。没有记录的日期不绘制数据点；超过 14 天的断档会断开折线。', 'Unit: jin/day. Dates without records have no marker; gaps longer than 14 days break the line.')))),
+          h(LineChart, {
+            dates: feedTrend.dates,
+            series: feedTrend.series,
+            locale,
+            yUnit: T(locale, '斤/天', 'jin/day'),
+            formatY: (value) => fmtNum(value, value >= 100 ? 0 : 1),
+            emptyText: T(locale, '暂无投喂数据', 'No feed data yet'),
+            ariaLabel: T(locale, '饲料板块投喂曲线', 'Feed section feed curve'),
+          })),
+        h(FeedTab, {
+          workspace, analysis, farmId, locale, notify, onChanged, askConfirm,
+          pondFilter: selectedPondId, navigate, onAddPond,
+        }));
     }
 
     const WATER_METRIC_FIELDS = [
@@ -2661,9 +2901,8 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
               saving ? T(locale, '保存中…', 'Saving…') : T(locale, '保存', 'Save')))));
     }
 
-    function WaterTab({ workspace, analysis, farmId, locale, notify, onChanged, askConfirm, initialPondId, initialRiskOnly = false, navigate, onAddPond }) {
+    function WaterTab({ workspace, analysis, farmId, locale, notify, onChanged, askConfirm, pondFilter = 'all', initialRiskOnly = false, navigate, onAddPond }) {
       const ponds = workspace.data.ponds;
-      const [pondFilter, setPondFilter] = useState(initialPondId || 'all');
       const [start, setStart] = useState('');
       const [end, setEnd] = useState('');
       const [riskOnly, setRiskOnly] = useState(Boolean(initialRiskOnly));
@@ -2690,10 +2929,9 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
           || String(b.time || '').localeCompare(String(a.time || ''))), [end, pondFilter, pondMap, riskOnly, start, waterAssessments, workspace.data.water]);
       const { pages, safePage, rows } = usePagedList(filtered, page, pageSize);
       useEffect(() => { if (page > pages) setPage(pages); }, [page, pages]);
-      const filtersActive = pondFilter !== 'all' || Boolean(start) || Boolean(end) || riskOnly;
+      const filtersActive = Boolean(start) || Boolean(end) || riskOnly;
 
       function resetFilters() {
-        setPondFilter('all');
         setStart('');
         setEnd('');
         setRiskOnly(false);
@@ -2723,6 +2961,8 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
       }
 
       const metricCell = (value, digits) => h('td', { className: 'pond-table-num' }, fmtNum(value, digits));
+      const onlyPondEmpty = pondFilter !== 'all' && !start && !end && !riskOnly
+        && !workspace.data.water.some((row) => row.pondId === pondFilter);
 
       return h('section', { className: 'pond-card' },
         h('div', { className: 'pond-card-head' },
@@ -2732,10 +2972,6 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
           h('div', { className: 'pond-card-tools' },
             h(Button, { variant: 'primary', icon: 'plus', onClick: openNew, disabled: !ponds.length }, T(locale, '新增水质', 'Add water')))),
         h('div', { className: 'pond-toolbar' },
-          h(Field, { label: T(locale, '塘口', 'Pond') },
-            h('select', { className: 'pond-select', value: pondFilter, onChange: (event) => setPondFilter(event.target.value) },
-              h('option', { value: 'all' }, T(locale, '全部塘口', 'All ponds')),
-              ponds.map((pond) => h('option', { key: pond.id, value: pond.id }, pond.name)))),
           h(Field, { label: T(locale, '开始日期', 'From') },
             h('input', { className: 'pond-input', type: 'date', value: start, onChange: (event) => setStart(event.target.value) })),
           h(Field, { label: T(locale, '结束日期', 'To') },
@@ -2762,9 +2998,17 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
           })
             : filtered.length === 0
               ? h(EmptyState, {
-              title: T(locale, '没有匹配的水质记录', 'No matching water records'),
-              description: T(locale, '调整筛选条件后再试。', 'Adjust the filters and try again.'),
-              action: filtersActive ? h(Button, { onClick: resetFilters }, T(locale, '重置筛选', 'Reset filters')) : null,
+              title: onlyPondEmpty
+                ? T(locale, '当前塘口暂无水质记录', 'No water records for this pond')
+                : T(locale, '没有匹配的水质记录', 'No matching water records'),
+              description: onlyPondEmpty
+                ? T(locale, '可在上方切换塘口，或新增一条水质记录。', 'Switch ponds above or add a water record.')
+                : T(locale, '调整筛选条件后再试。', 'Adjust the filters and try again.'),
+              action: filtersActive
+                ? h(Button, { onClick: resetFilters }, T(locale, '重置筛选', 'Reset filters'))
+                : onlyPondEmpty
+                  ? h(Button, { variant: 'primary', icon: 'plus', onClick: openNew, disabled: !ponds.length }, T(locale, '新增水质', 'Add water'))
+                  : null,
             })
               : h(React.Fragment, null,
               h('div', { className: 'pond-table-wrap' },
@@ -3092,8 +3336,11 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
           : null);
     }
 
-    function PondsTab({ workspace, analysis, farmId, locale, notify, onChanged, askConfirm, onAddPond, onEditPond, initialPondId = null }) {
-      const ponds = analysis.ponds;
+    function PondsTab({ workspace, analysis, farmId, locale, notify, onChanged, askConfirm, onAddPond, onEditPond, initialPondId = null, pondFilter = 'all' }) {
+      const allPonds = analysis.ponds;
+      const ponds = pondFilter && pondFilter !== 'all'
+        ? allPonds.filter((pond) => pond.id === pondFilter)
+        : allPonds;
       const [focusedPondId, setFocusedPondId] = useState(initialPondId || null);
 
       useEffect(() => {
@@ -3154,6 +3401,121 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
           h('div', { className: 'pond-card-tools' },
             h(Button, { variant: 'primary', icon: 'plus', onClick: onAddPond }, T(locale, '添加塘口', 'Add pond')))),
         content);
+    }
+
+    function WaterSectionPage({
+      workspace, analysis, farmId, locale, notify, onChanged, askConfirm,
+      selectedPondId, onSelectPond, onBack, navigate, onAddPond, onEditPond,
+      initialRiskOnly = false, focusProfiles = false,
+    }) {
+      const ponds = analysis.ponds;
+      const thresholds = analysis.thresholds || {};
+      const [metricKeys, setMetricKeys] = useState(['ammonia', 'nitrite']);
+      const activeMetrics = WATER_TREND_METRICS.filter((metric) => metricKeys.includes(metric.key));
+      const activeMetricKeys = activeMetrics.map((metric) => metric.key);
+      const waterTrend = buildWaterTrendData(workspace.data.water, ponds, selectedPondId, activeMetricKeys, locale);
+      const lastDataSeries = [...waterTrend.series].reverse().find((item) => item.values.some((value) => Number.isFinite(value)));
+      const profilesRef = useRef(null);
+
+      useEffect(() => {
+        if (!focusProfiles) return undefined;
+        const timer = window.setTimeout(() => {
+          const element = profilesRef.current;
+          if (element && typeof element.scrollIntoView === 'function') {
+            element.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          }
+        }, 90);
+        return () => window.clearTimeout(timer);
+      }, [focusProfiles]);
+
+      function toggleMetric(key) {
+        setMetricKeys((previous) => (previous.includes(key)
+          ? previous.filter((item) => item !== key)
+          : [...previous, key]));
+      }
+
+      function latestValue(values) {
+        for (let index = values.length - 1; index >= 0; index -= 1) {
+          if (Number.isFinite(values[index])) return values[index];
+        }
+        return null;
+      }
+
+      const scopeNote = selectedPondId === 'all'
+        ? T(locale, '全部塘口：各指标取当日各塘最高值；每个指标独立纵轴。', 'All ponds: the daily maximum across ponds for each metric; each metric has its own vertical scale.')
+        : T(locale, '当前塘口：各指标取当日检测最高值；每个指标独立纵轴。', 'Current pond: the daily maximum for each metric; each metric has its own vertical scale.');
+
+      return h(React.Fragment, null,
+        h(PondSectionHeader, {
+          title: T(locale, '水质板块', 'Water section'),
+          locale,
+          ponds,
+          pondId: selectedPondId,
+          onPondChange: onSelectPond,
+          onBack,
+        }),
+        h('section', { className: 'pond-card pond-detail-card' },
+          h('div', { className: 'pond-card-head' },
+            h('div', null,
+              h('h2', { className: 'pond-card-title' }, T(locale, '水质趋势图', 'Water quality trend')),
+              h('p', { className: 'pond-card-desc' }, T(locale, '可多选指标；每个指标独立纵轴；同一天多次检测取最大值。', 'Select multiple metrics; each metric has its own scale; daily maximum when sampled more than once.')))),
+          h('div', { className: 'pond-metric-chips', role: 'group', 'aria-label': T(locale, '选择水质指标', 'Choose water metrics') },
+            WATER_TREND_METRICS.map((metric) => {
+              const selected = metricKeys.includes(metric.key);
+              return h('button', {
+                key: metric.key,
+                type: 'button',
+                className: 'pond-metric-chip',
+                'aria-pressed': selected,
+                onClick: () => toggleMetric(metric.key),
+              },
+              h('span', { className: 'pond-metric-chip-dot', style: { background: metric.color } }),
+              T(locale, metric.zh, metric.en));
+            })),
+          h('div', { className: 'pond-small pond-muted pond-water-scope' }, scopeNote),
+          activeMetrics.length === 0
+            ? h('div', { className: 'pond-chart-empty' }, T(locale, '请至少选择一项水质指标', 'Select at least one water metric'))
+            : h('div', { className: 'pond-water-trend' },
+              activeMetrics.map((metric) => {
+                const series = waterTrend.series.find((item) => item.key === metric.key);
+                if (!series) return null;
+                const latest = latestValue(series.values);
+                return h('div', { key: metric.key, className: 'pond-water-panel' },
+                  h('div', { className: 'pond-water-panel-head' },
+                    h('div', { className: 'pond-water-panel-title' },
+                      h('span', { className: 'pond-water-panel-dot', style: { background: metric.color } }),
+                      T(locale, metric.zh, metric.en),
+                      metric.unit ? h('span', { className: 'pond-water-panel-unit' }, metric.unit) : null),
+                    latest !== null
+                      ? h('span', { className: 'pond-water-panel-latest' },
+                        T(locale,
+                          `最新 ${fmtNum(latest, metric.digits)}${metric.unit ? ` ${metric.unit}` : ''}`,
+                          `Latest ${fmtNum(latest, metric.digits)}${metric.unit ? ` ${metric.unit}` : ''}`))
+                      : null),
+                  h(LineChart, {
+                    dates: waterTrend.dates,
+                    series: [series],
+                    locale,
+                    thresholds: waterTrendThresholds(metric.key, thresholds, locale),
+                    formatY: (value) => fmtNum(value, metric.digits),
+                    emptyText: T(locale, `当前范围暂无${metric.zh}数据`, `No ${metric.en} data in this scope`),
+                    ariaLabel: T(locale, `${metric.zh}趋势图`, `${metric.en} trend chart`),
+                    height: 150,
+                    showXAxis: metric.key === lastDataSeries?.key,
+                    showLegend: false,
+                    minValue: metric.minValue || 0,
+                  }));
+              }))),
+        h(WaterTab, {
+          workspace, analysis, farmId, locale, notify, onChanged, askConfirm,
+          pondFilter: selectedPondId, initialRiskOnly, navigate, onAddPond,
+        }),
+        h('div', { ref: profilesRef },
+          h(PondsTab, {
+            workspace, analysis, farmId, locale, notify, onChanged, askConfirm, onAddPond, onEditPond,
+            pondFilter: selectedPondId,
+            initialPondId: focusProfiles && selectedPondId !== 'all' ? selectedPondId : null,
+          })));
     }
 
     function formatBytes(bytes) {
@@ -3399,8 +3761,8 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
         h('div', { className: 'pond-banner', role: 'note', style: { marginBottom: 14 } },
           h(Icon, { name: 'upload', size: 16 }),
           h('div', null, T(locale,
-            '日常请直接使用「添加塘口」按钮或在「塘口档案」添加塘口，再到「投喂记录」「水质记录」手工录入。下面的导入 / 上传用于批量迁移已有 .base、Excel 工作簿、CSV/TSV，或恢复 JSON 备份。',
-            'For daily use, add ponds with the Add pond button or under Pond profiles, then enter feed and water records directly. The import/upload below is for bulk-migrating an existing .base, Excel workbook or CSV/TSV, or restoring a JSON backup.'))),
+            '日常请直接使用顶部的「添加塘口」按钮，或在水质板块的「塘口档案」中添加塘口；投喂与水质记录分别在饲料板块、水质板块录入。下面的导入 / 上传用于批量迁移已有 .base、Excel 工作簿、CSV/TSV，或恢复 JSON 备份。',
+            'Add ponds with the top Add pond button or under Pond profiles in the Water section; enter feed and water records from the Feed and Water sections. The import/upload below is for bulk-migrating an existing .base, Excel workbook or CSV/TSV, or restoring a JSON backup.'))),
         h('section', { className: 'pond-card' },
           h('div', { className: 'pond-card-head' },
             h('div', null,
@@ -4734,10 +5096,8 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
       const [state, setState] = useState({ status: 'loading', workspace: null, analysis: null, error: '' });
       const [reloadCounter, setReloadCounter] = useState(0);
       const [tab, setTab] = useState('overview');
-      const [feedSeed, setFeedSeed] = useState(null);
-      const [waterSeed, setWaterSeed] = useState(null);
-      const [waterRiskSeed, setWaterRiskSeed] = useState(false);
-      const [pondFocusSeed, setPondFocusSeed] = useState(null);
+      const [selectedPondId, setSelectedPondId] = useState('all');
+      const [overviewSection, setOverviewSection] = useState(null);
       const [pondForm, setPondForm] = useState(null);
       const [agentOpen, setAgentOpen] = useState(false);
       const [agentMessages, setAgentMessages] = useState([]);
@@ -4751,6 +5111,7 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
       const toastTimer = useRef(null);
       const tabsRef = useRef(null);
       const rootRef = useRef(null);
+      const contentRef = useRef(null);
       const fabRef = useRef(null);
       const fabDrag = useRef(null);
       const fabMoved = useRef(false);
@@ -4802,6 +5163,21 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
           });
         return () => { cancelled = true; };
       }, [locale, reloadCounter, farmId]);
+
+      useEffect(() => {
+        setTab('overview');
+        setSelectedPondId('all');
+        setOverviewSection(null);
+      }, [farmId]);
+
+      useEffect(() => {
+        if (!state.analysis || selectedPondId === 'all') return;
+        if (!state.analysis.ponds.some((pond) => pond.id === selectedPondId)) setSelectedPondId('all');
+      }, [selectedPondId, state.analysis]);
+
+      useEffect(() => {
+        if (contentRef.current) contentRef.current.scrollTop = 0;
+      }, [tab, overviewSection]);
 
       function clampFab(left, top) {
         const root = rootRef.current;
@@ -4980,24 +5356,33 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
       }
 
       function selectTab(next) {
-        setFeedSeed(null);
-        setWaterSeed(null);
-        setWaterRiskSeed(false);
-        setPondFocusSeed(null);
+        setOverviewSection(null);
         setTab(next);
       }
 
       function navigate(next, options = {}) {
         const pondId = options && options.pondId ? options.pondId : null;
-        if (next === 'feed') setFeedSeed(pondId);
-        if (next === 'water') {
-          setWaterSeed(pondId);
-          setWaterRiskSeed(Boolean(options && options.riskOnly));
-        } else {
-          setWaterRiskSeed(false);
+        if (pondId) setSelectedPondId(pondId);
+        if (next === 'feed') {
+          setTab('overview');
+          setOverviewSection({ kind: 'feed' });
+          return;
         }
-        if (next === 'ponds') setPondFocusSeed(pondId);
-        else setPondFocusSeed(null);
+        if (next === 'water' || next === 'ponds') {
+          setTab('overview');
+          setOverviewSection({
+            kind: 'water',
+            riskOnly: Boolean(next === 'water' && options && options.riskOnly),
+            focusProfiles: next === 'ponds' || Boolean(options && options.focusProfiles),
+          });
+          return;
+        }
+        if (next === 'import') {
+          setTab('import');
+          setOverviewSection(null);
+          return;
+        }
+        setOverviewSection(null);
         setTab(next);
       }
 
@@ -5021,9 +5406,6 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
       const { workspace, analysis } = state;
       const tabs = [
         { id: 'overview', label: T(locale, '总览', 'Overview') },
-        { id: 'feed', label: T(locale, '投喂记录', 'Feed'), count: workspace.data.feed.length },
-        { id: 'water', label: T(locale, '水质记录', 'Water'), count: workspace.data.water.length },
-        { id: 'ponds', label: T(locale, '塘口档案', 'Ponds'), count: workspace.data.ponds.length },
         { id: 'import', label: T(locale, '导入 / 备份', 'Import / backup') },
       ];
       const source = workspace.source || {};
@@ -5033,7 +5415,13 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
           `Dataset ${source.baseName || '—'} (${source.fileName}) · last import ${formatDateTime(source.importedAt, locale)}`)
         : T(locale, '尚未导入文件；可直接添加塘口并录入记录，导入仅作为批量/备用方式。', 'No file imported yet; add ponds and records directly — import is only a batch/backup option.');
       const headerSubtitle = `${workspace.location ? `${workspace.location} · ` : ''}${T(locale, '养殖工作平台', 'Aquaculture Work Platform')} · ${datasetInfo}`;
-        const showInsightDock = tab === 'overview' && (analysis.ponds?.length || 0) > 0;
+        const visibleInsights = selectedPondId === 'all'
+          ? (analysis.insights || [])
+          : (analysis.insights || []).filter((insight) => {
+            const targetPondId = insight.pondId || insight.targetPondId || null;
+            return !targetPondId || targetPondId === selectedPondId;
+          });
+        const showInsightDock = tab === 'overview' && !overviewSection && (analysis.ponds?.length || 0) > 0;
         const rootClass = 'pond-ui pond-root pond-has-fab';
       const dragPosition = fabDragging && fabDrag.current
         ? { left: fabDrag.current.left, top: fabDrag.current.top }
@@ -5097,29 +5485,35 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
             },
             item.label,
             item.count !== undefined ? h('span', { className: 'pond-tab-count' }, String(item.count)) : null)))),
-            h('div', { className: `pond-content pond-content-with-fab${showInsightDock ? ' pond-content-with-insight-dock' : ''}` },
+            h('div', { ref: contentRef, className: `pond-content pond-content-with-fab${showInsightDock ? ' pond-content-with-insight-dock' : ''}` },
           h('div', {
             className: 'pond-content-inner',
             id: 'pond-panel-active',
             role: 'tabpanel',
             'aria-labelledby': `pond-tab-${tab}`,
           },
-          tab === 'overview' ? h(OverviewTab, { workspace, analysis, locale, navigate, onAddPond: () => setPondForm({}) }) : null,
-          tab === 'feed' ? h(FeedTab, {
-            key: `feed-${feedSeed || 'all'}`, workspace, analysis, farmId, locale, notify, onChanged: applyData, askConfirm: setConfirmRequest, initialPondId: feedSeed, navigate, onAddPond: () => setPondForm({}),
+          tab === 'overview' && !overviewSection ? h(OverviewTab, {
+            workspace, analysis, locale, navigate, onAddPond: () => setPondForm({}),
+            selectedPondId, onSelectPond: setSelectedPondId,
           }) : null,
-          tab === 'water' ? h(WaterTab, {
-            key: `water-${waterSeed || 'all'}-${waterRiskSeed ? 'risk' : 'all'}`, workspace, analysis, farmId, locale, notify, onChanged: applyData, askConfirm: setConfirmRequest, initialPondId: waterSeed, initialRiskOnly: waterRiskSeed, navigate, onAddPond: () => setPondForm({}),
-          }) : null,
-          tab === 'ponds' ? h(PondsTab, {
-            key: `ponds-${pondFocusSeed || 'all'}`,
+          tab === 'overview' && overviewSection?.kind === 'feed' ? h(FeedSectionPage, {
             workspace, analysis, farmId, locale, notify, onChanged: applyData, askConfirm: setConfirmRequest,
-            initialPondId: pondFocusSeed,
-            onAddPond: () => setPondForm({}),
+            selectedPondId, onSelectPond: setSelectedPondId,
+            onBack: () => setOverviewSection(null),
+            navigate, onAddPond: () => setPondForm({}),
+          }) : null,
+          tab === 'overview' && overviewSection?.kind === 'water' ? h(WaterSectionPage, {
+            key: `water-section-${overviewSection.riskOnly ? 'risk' : 'all'}-${overviewSection.focusProfiles ? 'profiles' : 'chart'}`,
+            workspace, analysis, farmId, locale, notify, onChanged: applyData, askConfirm: setConfirmRequest,
+            selectedPondId, onSelectPond: setSelectedPondId,
+            onBack: () => setOverviewSection(null),
+            navigate, onAddPond: () => setPondForm({}),
             onEditPond: (pond) => setPondForm(pond),
+            initialRiskOnly: Boolean(overviewSection.riskOnly),
+            focusProfiles: Boolean(overviewSection.focusProfiles),
           }) : null,
           tab === 'import' ? h(ImportTab, { workspace, analysis, farmId, locale, notify, onChanged: applyData, askConfirm: setConfirmRequest }) : null)),
-        showInsightDock ? h(InsightsDock, { insights: analysis.insights || [], locale, farmId, navigate }) : null,
+        showInsightDock ? h(InsightsDock, { insights: visibleInsights, locale, farmId, navigate }) : null,
         h('button', {
           ref: fabRef,
           type: 'button',
