@@ -38,7 +38,7 @@ function renderOverview(value) {
   const lines = [];
   const summary = value.summary;
   const source = value.source || {};
-  lines.push(`## 养殖数据工作台${value.farm && value.farm.name ? ` · ${value.farm.name}` : ''}`);
+  lines.push(`## 养殖工作平台${value.farm && value.farm.name ? ` · ${value.farm.name}` : ''}`);
   lines.push(`- 数据集：${source.baseName || '—'}${source.fileName ? `（${source.fileName}）` : ''}`);
   lines.push(
     `- 塘口 ${summary.pondCount} 口，面积 ${fmt(summary.totalAreaMu, 2)} 亩，存塘 ${fmt(summary.totalStockingWan, 2)} 万尾（白虾 ${fmt(summary.totalWhiteWan, 2)}、沼虾 ${fmt(summary.totalMacroWan, 2)}）`,
@@ -66,7 +66,7 @@ function renderOverview(value) {
   for (const insight of insights.slice(0, 8)) {
     lines.push(`- [${insight.severity}] ${insight.title}：${insight.detail}`);
   }
-  if (insights.length > 8) lines.push(`- 其余 ${insights.length - 8} 条洞察请在侧栏「养殖数据工作台」查看。`);
+  if (insights.length > 8) lines.push(`- 其余 ${insights.length - 8} 条洞察请在侧栏「养殖工作平台」查看。`);
   return lines.join('\n');
 }
 
@@ -212,7 +212,7 @@ export function createPondTool(operations) {
   return {
     name: 'pond_data',
     description:
-      '养殖数据工作台（多养殖场）：每个养殖场有独立的塘口、投喂、水质与分析工作区。' +
+      '养殖工作平台（多养殖场）：每个养殖场有独立的塘口、投喂、水质与分析工作区。' +
       '养殖场动作包括 list_farms、create_farm、update_farm、delete_farm；其余动作默认作用于指定养殖场，只有一个养殖场时可省略 farmId/farmName。' +
       '读取动作包括 overview（总览与分析）、analysis、list_ponds、list_feed、list_water、preview_import（只计算导入变化，不写入）；' +
       '写入动作包括 save_pond、save_feed、save_water、delete_pond、delete_feed、delete_water、import、reset。' +

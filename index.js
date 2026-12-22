@@ -8,7 +8,7 @@ export const name = 'pond-data-studio';
 export const inject = ['tools'];
 
 /**
- * Host half of the pond data studio:
+ * Host half of the aquaculture work platform:
  *  - Agent tool `pond_data` for reading and mutating farm records
  *  - same-origin POST /pond-data/api for the sidebar workspace panel
  */

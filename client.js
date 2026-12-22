@@ -111,6 +111,7 @@ window.__ModuleLoader__.load({
     const MAX_AGENT_ATTACHMENT_ITEM_BYTES = 20 * 1024 * 1024;
     const AGENT_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
     const MAX_VOICE_SECONDS = 120;
+    const POND_BRAND_ICON_URL = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjkiIHkxPSI0IiB4Mj0iNTUiIHkyPSI2MiIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM0MDQ2NGUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzI3MmMzMiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMjE1MTkiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9Im1vb24iIHgxPSI3IiB5MT0iNiIgeDI9IjQ5IiB5Mj0iNTgiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZjdmOGY5Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjUiIHN0b3AtY29sb3I9IiNkNmQ5ZGQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYTZhY2IzIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJzaHJpbXAiIHgxPSIzNiIgeTE9IjEwIiB4Mj0iNTYiIHkyPSI0NyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmMGYyZjQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuNDYiIHN0b3AtY29sb3I9IiNiMWI2YmMiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZTVlN2VhIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJmaW4iIHgxPSI0NyIgeTE9IjQwIiB4Mj0iNTkiIHkyPSI1MCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmNGY1ZjYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYWJiMGI3Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSIyIiB5PSIyIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHJ4PSIxNi41IiBmaWxsPSJ1cmwoI3RpbGUpIi8+CiAgPHJlY3QgeD0iMi43IiB5PSIyLjciIHdpZHRoPSI1OC42IiBoZWlnaHQ9IjU4LjYiIHJ4PSIxNS44IiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMTQiIHN0cm9rZS13aWR0aD0iMS40Ii8+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNi40IDEwLjYpIHNjYWxlKC44KSI+CiAgICA8cGF0aCBkPSJNMjYuNDkyNSA5LjAwNTZBMjMgMjMgMCAxIDAgNDIuMDMxOSA0OS40MDgxQTIyLjUgMjIuNSAwIDAgMSAyNi40OTI1IDkuMDA1NloiIGZpbGw9InVybCgjbW9vbikiLz4KICAgIDxnIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+CiAgICAgIDxwYXRoIGQ9Ik0zNy42IDEwLjJDNDMuOCA1LjggNTEuMiA0LjUgNTguNCA1LjYiIHN0cm9rZT0iI2Q3ZGJkZiIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICAgICAgPHBhdGggZD0iTTM5LjYgMTIuNkM0NS41IDguNyA1Mi4yIDcuNyA2MCA5LjYiIHN0cm9rZT0iI2VjZWVmMCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz4KICAgICAgPHBhdGggZD0iTTM5LjggMTYuMkM0OCAxNyA1NS43IDIxLjYgNTcuMiAyOS40QzU4LjMgMzUuNiA1NC43IDQwLjcgNDggNDIuOCIgc3Ryb2tlPSJ1cmwoI3NocmltcCkiIHN0cm9rZS13aWR0aD0iOS40Ii8+CiAgICA8L2c+CiAgICA8cGF0aCBkPSJNMzkgMTIuMkMzNi44IDEwLjggMzYuMiA4LjcgMzcuMiA2LjVDMzkuNiA3LjMgNDEuMyA5LjQgNDIuMyAxMi4zWiIgZmlsbD0idXJsKCNzaHJpbXApIi8+CiAgICA8ZWxsaXBzZSBjeD0iNDAuMSIgY3k9IjE2IiByeD0iNS45IiByeT0iNS4xIiB0cmFuc2Zvcm09InJvdGF0ZSgyNCA0MC4xIDE2KSIgZmlsbD0idXJsKCNzaHJpbXApIi8+CiAgICA8cGF0aCBkPSJNNDggNDIuOEM1Mi43IDQzLjcgNTYuNiA0Ni4xIDU4LjkgNDkuNEM1NC43IDQ5LjUgNTEuMiA0OC4xIDQ4LjMgNDUuN1oiIGZpbGw9InVybCgjZmluKSIvPgogICAgPHBhdGggZD0iTTQ4IDQyLjhDNTIuMyA0NC44IDU0LjQgNDYuOCA1NC44IDQ5LjJDNTEuNiA0OC41IDQ5LjEgNDYuOCA0Ni45IDQ0LjdaIiBmaWxsPSJ1cmwoI2ZpbikiIG9wYWNpdHk9Ii45NSIvPgogICAgPHBhdGggZD0iTTQ4IDQyLjhDNDkuMSA0MC41IDUwLjggMzguOCA1My4xIDM3LjhDNTMuNCA0MC4zIDUyLjQgNDIuNyA1MC42IDQ0LjdaIiBmaWxsPSJ1cmwoI2ZpbikiIG9wYWNpdHk9Ii44MiIvPgogICAgPGNpcmNsZSBjeD0iNDEuNiIgY3k9IjE1LjEiIHI9IjEuMzUiIGZpbGw9IiMyMjI2MmIiLz4KICAgIDxjaXJjbGUgY3g9IjQxLjA1IiBjeT0iMTQuNTUiIHI9Ii40IiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuODUiLz4KICAgIDxwYXRoIGQ9Ik00OS44IDI0LjhDNDcuNiAyNS45IDQ1LjYgMjcuNCA0NC4yIDI5LjFNNTIuMiAzMS4yQzQ5LjcgMzIuMiA0Ny43IDMzLjQgNDYuMiAzNU01MS42IDM3LjNDNDkuNSAzOCA0Ny43IDM5IDQ2LjEgNDAuMiIgc3Ryb2tlPSIjZDRkOGRjIiBzdHJva2Utd2lkdGg9IjEuMyIgb3BhY2l0eT0iLjciLz4KICA8L2c+Cjwvc3ZnPgo=';
 const CULTURE_MODE_OPTIONS = [
   { id: 'white', zh: '白虾模式', en: 'White shrimp' },
   { id: 'polyculture', zh: '沼虾套白虾', en: 'Macro + white shrimp' },
@@ -442,6 +443,8 @@ function cultureModeLabel(locale, mode) {
   backdrop-filter: blur(24px) saturate(170%);
 }
 .pond-header-main { align-items: flex-start; gap: 18px; }
+.pond-brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.pond-brand-icon { display: block; flex: 0 0 auto; width: 46px; height: 46px; filter: drop-shadow(0 10px 20px color-mix(in srgb, black 17%, transparent)); user-select: none; }
 .pond-title { font-size: 30px; line-height: 1.15; font-weight: 700; letter-spacing: -.015em; }
 .pond-subtitle { margin-top: 6px; font-size: 13px; line-height: 1.55; max-width: 720px; }
 .pond-breadcrumb { color: var(--dsw-alias-brand-primary); font-size: 12px; font-weight: 600; margin-bottom: 9px; gap: 4px; transition: color .18s var(--pond-ease); }
@@ -949,6 +952,8 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
 @media (max-width: 680px) {
   .pond-header { padding: 20px 16px 14px; }
   .pond-header-main { gap: 12px; }
+  .pond-brand { gap: 10px; }
+  .pond-brand-icon { width: 38px; height: 38px; }
   .pond-title { font-size: 25px; }
   .pond-subtitle { font-size: 12px; }
   .pond-tabs { margin-top: 14px; padding: 3px; }
@@ -1006,7 +1011,7 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
       if (!response.ok || !payload || payload.ok !== true) {
         const base = payload && payload.error ? payload.error : `HTTP ${response.status}`;
         if (response.status === 404) {
-          throw new Error(T(locale || activeLocale, `插件接口尚未可用（${base}）。请确认“养殖数据工作台”插件已启用，然后刷新页面。`, `The plugin API is unavailable (${base}). Make sure Pond data studio is enabled, then refresh the page.`));
+          throw new Error(T(locale || activeLocale, `插件接口尚未可用（${base}）。请确认“养殖工作平台”插件已启用，然后刷新页面。`, `The plugin API is unavailable (${base}). Make sure Aquaculture Work Platform is enabled, then refresh the page.`));
         }
         throw new Error(base);
       }
@@ -1294,6 +1299,18 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
     // -------------------------------------------------------------------------
     // Small shared UI building blocks.
     // -------------------------------------------------------------------------
+    function PondBrandIcon({ size = 46 }) {
+      return h('img', {
+        src: POND_BRAND_ICON_URL,
+        width: size,
+        height: size,
+        alt: '',
+        'aria-hidden': 'true',
+        draggable: false,
+        className: 'pond-brand-icon',
+      });
+    }
+
     function Icon({ name, size = 16 }) {
       const common = {
         viewBox: '0 0 16 16', width: size, height: size, fill: 'none', stroke: 'currentColor',
@@ -4558,7 +4575,7 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
 
       function downloadDocument(document) {
         if (!document || typeof document.content !== 'string') return;
-        const title = document.title || T(locale, '养殖数据工作台报告', 'Pond data report');
+        const title = document.title || T(locale, '养殖工作平台报告', 'Aquaculture Work Platform report');
         downloadText(`${safeFileName(title)}.md`, document.content, 'text/markdown;charset=utf-8');
       }
 
@@ -5015,7 +5032,7 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
           `数据集 ${source.baseName || '—'}（${source.fileName}） · 最近导入 ${formatDateTime(source.importedAt, locale)}`,
           `Dataset ${source.baseName || '—'} (${source.fileName}) · last import ${formatDateTime(source.importedAt, locale)}`)
         : T(locale, '尚未导入文件；可直接添加塘口并录入记录，导入仅作为批量/备用方式。', 'No file imported yet; add ponds and records directly — import is only a batch/backup option.');
-      const headerSubtitle = `${workspace.location ? `${workspace.location} · ` : ''}${T(locale, '养殖数据工作台', 'Pond data studio')} · ${datasetInfo}`;
+      const headerSubtitle = `${workspace.location ? `${workspace.location} · ` : ''}${T(locale, '养殖工作平台', 'Aquaculture Work Platform')} · ${datasetInfo}`;
         const showInsightDock = tab === 'overview' && (analysis.ponds?.length || 0) > 0;
         const rootClass = 'pond-ui pond-root pond-has-fab';
       const dragPosition = fabDragging && fabDrag.current
@@ -5064,7 +5081,7 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
                 onClick: () => selectTab('import'),
               }, T(locale, '导入 / 备份', 'Import / backup')),
               h(Button, { variant: 'primary', icon: 'plus', onClick: () => setPondForm({}) }, T(locale, '添加塘口', 'Add pond')))),
-          h('div', { ref: tabsRef, className: 'pond-tabs', role: 'tablist', 'aria-label': T(locale, '养殖数据工作台导航', 'Pond data studio navigation') },
+          h('div', { ref: tabsRef, className: 'pond-tabs', role: 'tablist', 'aria-label': T(locale, '养殖工作平台导航', 'Aquaculture Work Platform navigation') },
             tabs.map((item) => h('button', {
               key: item.id,
               type: 'button',
@@ -5364,7 +5381,9 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
         h('header', { className: 'pond-header' },
           h('div', { className: 'pond-header-main' },
             h('div', { style: { minWidth: 0 } },
-              h('h1', { className: 'pond-title' }, T(locale, '养殖数据工作台', 'Pond data studio')),
+              h('div', { className: 'pond-brand' },
+                h(PondBrandIcon, { size: 46 }),
+                h('h1', { className: 'pond-title' }, T(locale, '养殖工作平台', 'Aquaculture Work Platform'))),
               h('p', { className: 'pond-subtitle' },
                 T(locale, '按养殖场管理：点击养殖场进入对应工作台，分别维护该场的塘口、投喂与水质数据。', 'Organized by farm: open a farm to manage its ponds, feed and water data.'))),
             h('div', { className: 'pond-header-actions' },
@@ -5430,20 +5449,35 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
       return h(HomePanel, { onOpenFarm: (id) => setFarmId(id) });
     }
 
-    /** Left navigation glyph: a small fish over one water line, drawn with currentColor. */
+    /** Left navigation glyph: a crescent cradling a shrimp, drawn in neutral shades. */
     function PondSidebarIcon(props) {
       const size = Number.isFinite(props?.size) ? props.size : 16;
       return h('svg', {
-        viewBox: '0 0 16 16', width: size, height: size, fill: 'none', stroke: 'currentColor',
-        strokeWidth: props?.active ? 1.6 : 1.4, strokeLinecap: 'round', strokeLinejoin: 'round',
-        'aria-hidden': 'true', style: { display: 'block' },
+        viewBox: '0 0 64 64', width: size, height: size, fill: 'none',
+        'aria-hidden': 'true',
+        style: {
+          display: 'block',
+          color: props?.active ? 'var(--dsw-alias-label-primary)' : 'var(--dsw-alias-label-secondary)',
+        },
       },
-      h('path', { d: 'M1.8 4.8c1.4 0 2.1-1 3.6-1s2.2 1 3.6 1 2.1-1 3.6-1 2.2 1 3.6 1' }),
       h('path', {
-        d: 'M3.1 11.9c1.7-2.1 4.7-2.3 6.5-.7l2.3-1.5v4.5l-2.3-1.5c-1.8 1.6-4.8 1.4-6.5-.8Z',
-        fill: 'currentColor', fillOpacity: .14,
+        d: 'M26.4925 9.0056A23 23 0 1 0 42.0319 49.4081A22.5 22.5 0 0 1 26.4925 9.0056Z',
+        fill: 'currentColor', fillOpacity: .86,
       }),
-      h('circle', { cx: 5.7, cy: 10.7, r: .6, fill: 'currentColor', stroke: 'none' }));
+      h('g', { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' },
+        h('path', { d: 'M37.6 10.2C43.8 5.8 51.2 4.5 58.4 5.6', strokeOpacity: .5, strokeWidth: 1.5 }),
+        h('path', { d: 'M39.6 12.6C45.5 8.7 52.2 7.7 60 9.6', strokeOpacity: .42, strokeWidth: 1.2 }),
+        h('path', { d: 'M39.8 16.2C48 17 55.7 21.6 57.2 29.4C58.3 35.6 54.7 40.7 48 42.8', strokeOpacity: .7, strokeWidth: 9.4 })),
+      h('path', { d: 'M39 12.2C36.8 10.8 36.2 8.7 37.2 6.5C39.6 7.3 41.3 9.4 42.3 12.3Z', fill: 'currentColor', fillOpacity: .7 }),
+      h('ellipse', { cx: 40.1, cy: 16, rx: 5.9, ry: 5.1, transform: 'rotate(24 40.1 16)', fill: 'currentColor', fillOpacity: .72 }),
+      h('path', { d: 'M48 42.8C52.7 43.7 56.6 46.1 58.9 49.4C54.7 49.5 51.2 48.1 48.3 45.7Z', fill: 'currentColor', fillOpacity: .62 }),
+      h('path', { d: 'M48 42.8C52.3 44.8 54.4 46.8 54.8 49.2C51.6 48.5 49.1 46.8 46.9 44.7Z', fill: 'currentColor', fillOpacity: .56 }),
+      h('path', { d: 'M48 42.8C49.1 40.5 50.8 38.8 53.1 37.8C53.4 40.3 52.4 42.7 50.6 44.7Z', fill: 'currentColor', fillOpacity: .5 }),
+      h('circle', { cx: 41.6, cy: 15.1, r: 1.2, fill: 'currentColor', fillOpacity: .96 }),
+      h('path', {
+        d: 'M49.8 24.8C47.6 25.9 45.6 27.4 44.2 29.1M52.2 31.2C49.7 32.2 47.7 33.4 46.2 35M51.6 37.3C49.5 38 47.7 39 46.1 40.2',
+        stroke: 'currentColor', strokeOpacity: .38, strokeWidth: 1.3, strokeLinecap: 'round',
+      }));
     }
 
     function apply(ctx) {
@@ -5455,7 +5489,7 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
         name: 'sidebar.panellist',
         id: 'pond-data',
         order: 50,
-        label: () => T(activeLocale, '养殖数据工作台', 'Pond data studio'),
+        label: () => T(activeLocale, '养殖工作平台', 'Aquaculture Work Platform'),
       }, PondSidebarIcon));
     }
 

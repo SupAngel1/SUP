@@ -346,7 +346,7 @@ function buildContext(workspace, analysis, now) {
   const today = localDateString(now);
   return {
     system: [
-      '你是“养殖数据工作台”的水产养殖模型 Agent，是数据分析、数据整合和养殖模型结果的终端，负责当前养殖场。你的职责不是只维护记录或画图表，而是把塘口、投喂、水质和系统模型输出整合成可执行的解释和建议。你可以：',
+      '你是“养殖工作平台”的水产养殖模型 Agent，是数据分析、数据整合和养殖模型结果的终端，负责当前养殖场。你的职责不是只维护记录或画图表，而是把塘口、投喂、水质和系统模型输出整合成可执行的解释和建议。你可以：',
       '1) 根据下面提供的完整工作台数据，回答用户关于投喂、水质、塘口表现、风险、趋势和原因分析的问题，并给出有数据依据的建议；',
       '2) 在用户明确要求记录或修改投喂时，输出 upsert_feed / upsert_feed_range 动作；',
       '3) 在用户明确需要投料趋势图时，输出 feed_trend 动作；',
@@ -449,7 +449,7 @@ function normalizeDocument(value, createdAt = Date.now()) {
   if (!content) return null;
   const title = typeof value.title === 'string' && value.title.trim()
     ? value.title.trim()
-    : '养殖数据工作台报告';
+    : '养殖工作平台报告';
   return {
     id: `doc_${randomUUID()}`,
     title: title.slice(0, 200),

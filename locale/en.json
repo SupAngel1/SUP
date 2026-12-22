@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Pond data studio",
-    "description": "A left-sidebar pond data workspace: the home page shows farm count, pond count, area and daily feed curves; each farm has its own ponds, feed, water-quality and analysis workspace, with white shrimp, macro+white polyculture and macro shrimp modes, automatic feeding intensity, water risk, monitoring gaps and FCR. The built-in AI assistant reads uploaded images and documents and replies with concise points, tables, charts and logic diagrams; it can generate and open Markdown reports, maintain feeding records and show feed trends from natural language. The pond_data agent tool is also available. Data stays in the local DSH data directory; when AI is used, the current farm summary, recent records and conversation are sent to DSH's configured default model."
+    "title": "Aquaculture Work Platform",
+    "description": "An aquaculture work platform focused on shrimp farming: the home page shows farm count, pond count, area and daily feed curves; each farm has its own ponds, feed, water-quality and analysis workspace, with white shrimp, macro+white polyculture and macro shrimp modes, automatic feeding intensity, water risk, monitoring gaps and FCR. The built-in AI assistant reads uploaded images and documents and replies with concise points, tables, charts and logic diagrams; it can generate and open Markdown reports, maintain feeding records and show feed trends from natural language. The pond_data agent tool is also available. Data stays in the local DSH data directory; when AI is used, the current farm summary, recent records and conversation are sent to DSH's configured default model."
   }
 }
