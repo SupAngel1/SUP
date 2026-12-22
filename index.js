@@ -15,12 +15,37 @@ export const inject = ['tools'];
 export function apply(ctx) {
   const service = new PondDataService();
   const assistantRef = { current: null };
+  const attachmentsRef = { current: null };
+  const speechRef = { current: null };
+  const officeKitRef = { current: null };
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['attachments'], (attachmentsCtx) => {
+      attachmentsRef.current = attachmentsCtx.attachments;
+      attachmentsCtx.effect(() => () => {
+        if (attachmentsRef.current === attachmentsCtx.attachments) attachmentsRef.current = null;
+      }, 'pond-data: chat attachments');
+    });
+    ctx.inject(['speechToText'], (speechCtx) => {
+      speechRef.current = speechCtx.speechToText;
+      speechCtx.effect(() => () => {
+        if (speechRef.current === speechCtx.speechToText) speechRef.current = null;
+      }, 'pond-data: speech input');
+    });
+    ctx.inject(['officeKit'], (officeCtx) => {
+      officeKitRef.current = officeCtx.officeKit;
+      officeCtx.effect(() => () => {
+        if (officeKitRef.current === officeCtx.officeKit) officeKitRef.current = null;
+      }, 'pond-data: office previews');
+    });
+  }
   if (typeof ctx.inject === 'function') {
     ctx.inject(['llm', 'agentDefaultModel'], (assistantCtx) => {
       const assistant = createPondAssistant({
         service,
         llm: assistantCtx.llm,
         agentDefaultModel: assistantCtx.agentDefaultModel,
+        getAttachments: () => attachmentsRef.current,
+        getOfficeKit: () => officeKitRef.current,
       });
       assistantRef.current = assistant;
       assistantCtx.effect(() => () => {
@@ -28,7 +53,12 @@ export function apply(ctx) {
       }, 'pond-data: workbench agent');
     });
   }
-  const operations = createOperations(service, { getAssistant: () => assistantRef.current });
+  const operations = createOperations(service, {
+    getAssistant: () => assistantRef.current,
+    getAttachments: () => attachmentsRef.current,
+    getOfficeKit: () => officeKitRef.current,
+    getSpeechToText: () => speechRef.current,
+  });
   const tool = createPondTool(operations);
 
   ctx.effect(() => ctx.tools.register(tool), 'pond-data: agent tool');

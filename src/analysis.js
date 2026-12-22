@@ -442,11 +442,12 @@ function buildInsights(analysis, workspace) {
     (pond) => pond.feed.positiveDays > 0 && (pond.outputJin === null || pond.feedUsedJin === null),
   );
   if (missingHarvest.length > 0) {
-    add({
-      code: 'harvest_incomplete',
-      severity: 'P2',
-      tone: 'info',
-      params: {
+      add({
+        code: 'harvest_incomplete',
+        severity: 'P2',
+        tone: 'info',
+        targetPondId: missingHarvest[0]?.id || null,
+        params: {
         totalPonds: analysis.ponds.length,
         missing: missingHarvest.length,
         missingNames: missingHarvest.map((pond) => pond.name).join(localeIsEnglish(locale) ? ', ' : '、'),

@@ -218,7 +218,7 @@ export function createPondTool(operations) {
       '写入动作包括 save_pond、save_feed、save_water、delete_pond、delete_feed、delete_water、import、reset。' +
       '投喂记录的养殖天数按所在塘口的放苗日期和投喂日期自动计算（放苗当天为第 1 天），无需手动填写。' +
       'save_pond 的养殖模式为 cultureMode=white（白虾模式）/polyculture（沼虾套白虾）/macro（沼虾模式），放苗密度为整个塘口的放养量（万尾），不是亩均；套养模式按虾种分别填写全塘密度、抓虾日期、产量和投料量。' +
-      '数据保存在本机 DSH 数据目录，导入同时支持 .base 与插件导出的工作区 JSON；删除、重置和覆盖导入需要 confirm:true，import 的 path 仅在本机路径可读时使用。',
+      '数据保存在本机 DSH 数据目录，导入同时支持 .base、Excel（.xlsx/.xls）、CSV/TSV 与插件导出的工作区 JSON；删除、重置和覆盖导入需要 confirm:true，import 的 path 仅在本机路径可读时使用。',
     parameters: {
       type: 'object',
       properties: {
@@ -233,7 +233,7 @@ export function createPondTool(operations) {
         },
         path: {
           type: 'string',
-          description: 'import 动作的本机 .base 文件路径；与 raw 二选一，面板上传不需要此字段。',
+          description: 'import 动作的本机文件路径（.base、Excel、CSV/TSV 或工作区 JSON）；与 raw 二选一，面板上传不需要此字段。',
         },
         fileName: { type: 'string', description: '导入时记录的文件名。' },
         mode: {

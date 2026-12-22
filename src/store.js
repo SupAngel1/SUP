@@ -6,6 +6,7 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { parseBaseFile } from './base-parser.js';
+import { parseTabularFile, tabularFileFormat } from './tabular.js';
 import { assessWaterRecord } from './analysis.js';
 import { UserError, asErrorMessage } from './errors.js';
 
@@ -636,6 +637,13 @@ function workspaceBackupToParsed(backup, { fileName }) {
 
 /** Accept .base exports and workspace JSON backups through the same import path. */
 function parseImportPayload(raw, { fileName }) {
+  const tabularFormat = tabularFileFormat(fileName);
+  if (tabularFormat) {
+    const { backup, stats } = parseTabularFile(raw, { fileName });
+    const parsed = workspaceBackupToParsed(backup, { fileName });
+    parsed.stats = { ...parsed.stats, ...stats };
+    return parsed;
+  }
   const candidate = readJsonCandidate(raw);
   if (candidate && typeof candidate === 'object' && isObject(candidate.data)
     && (candidate.schemaVersion === 1

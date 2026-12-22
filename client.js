@@ -1,5 +1,5 @@
-﻿window.__ModuleLoader__.load({
-  id: 'dsh-pond-data-studio',
+window.__ModuleLoader__.load({
+  id: '@local/pond-data-studio',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
@@ -106,6 +106,11 @@
     const POND_COLORS = [C.brand, C.ok, C.warn, C.error, C.idle];
     const AGENT_HISTORY_RETENTION_MS = 3 * 24 * 60 * 60 * 1000;
     const AGENT_HISTORY_LIMIT = 1000;
+    const MAX_AGENT_ATTACHMENTS = 8;
+    const MAX_AGENT_ATTACHMENT_BYTES = 24 * 1024 * 1024;
+    const MAX_AGENT_ATTACHMENT_ITEM_BYTES = 20 * 1024 * 1024;
+    const AGENT_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+    const MAX_VOICE_SECONDS = 120;
 const CULTURE_MODE_OPTIONS = [
   { id: 'white', zh: '白虾模式', en: 'White shrimp' },
   { id: 'polyculture', zh: '沼虾套白虾', en: 'Macro + white shrimp' },
@@ -120,6 +125,20 @@ function pondCultureMode(pond) {
   if (white > 0 && macro > 0) return 'polyculture';
   if (macro > 0) return 'macro';
   return 'white';
+}
+
+function pondStockCounts(pond) {
+  const readNumber = (value) => {
+    if (value === null || value === undefined || value === '') return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  };
+  const mode = pondCultureMode(pond);
+  const white = readNumber(pond.whiteShrimpWan)
+    ?? (mode === 'polyculture' ? readNumber(pond.whiteDensity) : mode === 'white' ? readNumber(pond.stockingDensity) : null);
+  const macro = readNumber(pond.macroShrimpWan)
+    ?? (mode === 'polyculture' ? readNumber(pond.macroDensity) : mode === 'macro' ? readNumber(pond.stockingDensity) : null);
+  return { mode, white, macro };
 }
 
 function pondComparisonDensity(pond) {
@@ -268,6 +287,7 @@ function cultureModeLabel(locale, mode) {
 .pond-agent-msg[data-role="user"] { justify-content: flex-end; }
 .pond-agent-msg[data-role="assistant"] { justify-content: flex-start; }
 .pond-agent-bubble { max-width: 92%; min-width: 0; border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px; padding: 9px 11px; background: var(--dsw-alias-bg-layer-1); }
+.pond-agent-bubble-rich { width: min(100%, 660px); }
 .pond-agent-msg[data-role="user"] .pond-agent-bubble { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, var(--dsw-alias-bg-layer-1)); border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 28%, var(--dsw-alias-border-l1)); }
 .pond-agent-msg[data-tone="error"] .pond-agent-bubble { border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 6%, var(--dsw-alias-bg-layer-1)); }
 .pond-agent-msg[data-tone="error"] .pond-agent-msg-text { color: var(--dsw-alias-state-error-primary); }
@@ -282,6 +302,7 @@ function cultureModeLabel(locale, mode) {
 .pond-agent-doc-title { margin: 0; font-size: 12.5px; font-weight: 650; line-height: 1.4; color: var(--dsw-alias-label-primary); overflow-wrap: anywhere; }
 .pond-agent-doc-meta { font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .pond-agent-doc .pond-btn { flex: 0 0 auto; }
+.pond-agent-doc-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
 .pond-agent-doc-preview { margin-top: 6px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); overflow: hidden; }
 .pond-agent-doc-preview > summary { cursor: pointer; padding: 7px 10px; font-size: 11.5px; color: var(--dsw-alias-label-secondary); user-select: none; }
 .pond-agent-doc-content { margin: 0; padding: 8px 10px 10px; max-height: 260px; overflow: auto; border-top: 1px solid var(--dsw-alias-border-l1); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--dsw-alias-label-primary); }
@@ -339,6 +360,11 @@ function cultureModeLabel(locale, mode) {
 .pond-farm-source { font-size: 11.5px; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
 .pond-add-farm { border-style: dashed; align-items: center; justify-content: center; min-height: 190px; cursor: pointer; background: transparent; color: var(--dsw-alias-label-secondary); gap: 8px; }
 .pond-add-farm:hover:not(:disabled) { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, transparent); }
+.pond-farm-trends { display: flex; flex-direction: column; gap: 14px; }
+.pond-home-trend-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.pond-home-trend-card { min-width: 0; padding: 14px 16px; border: 1px solid var(--pond-hairline); border-radius: 18px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 74%, transparent); }
+.pond-home-trend-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.pond-home-trend-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 650; color: var(--dsw-alias-label-primary); }
 .pond-breadcrumb { appearance: none; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font-size: 12px; padding: 0; margin: 0 0 6px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .pond-breadcrumb:hover { color: var(--dsw-alias-label-primary); }
 .pond-meta-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
@@ -377,11 +403,589 @@ function cultureModeLabel(locale, mode) {
 }
 `;
 
+    const APPLE_CSS = `
+/* -----------------------------------------------------------------------
+   Apple-inspired surface refresh: large titles, translucent chrome,
+   segmented tabs, softer grouping and calmer controls.
+   Surfaces and accents come from DSH theme tokens so light and dark themes
+   follow the host; shadows and modal scrims use neutral black for elevation.
+   ----------------------------------------------------------------------- */
+.pond-ui {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  --pond-ease: cubic-bezier(.22, 1, .36, 1);
+  --pond-radius-card: 22px;
+  --pond-radius-lg: 16px;
+  --pond-radius-md: 12px;
+  --pond-radius-sm: 9px;
+  --pond-hairline: color-mix(in srgb, var(--dsw-alias-border-l1) 72%, transparent);
+  --pond-card-bg: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-layer-1) 98%, var(--dsw-alias-bg-base)), color-mix(in srgb, var(--dsw-alias-bg-layer-1) 92%, var(--dsw-alias-bg-layer-2)));
+  --pond-shadow-card: 0 1px 2px color-mix(in srgb, black 5%, transparent), 0 12px 34px color-mix(in srgb, black 7%, transparent);
+  --pond-shadow-float: 0 18px 52px color-mix(in srgb, black 24%, transparent);
+}
+
+.pond-root {
+  background-color: var(--dsw-alias-bg-base);
+  background-image:
+    radial-gradient(1100px 560px at 8% -12%, color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent), transparent 68%),
+    radial-gradient(900px 480px at 106% 4%, color-mix(in srgb, var(--dsw-alias-state-success-primary) 7%, transparent), transparent 72%);
+  background-repeat: no-repeat;
+}
+
+.pond-header {
+  padding: 28px 30px 16px;
+  border-bottom: 1px solid var(--pond-hairline);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 72%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+}
+.pond-header-main { align-items: flex-start; gap: 18px; }
+.pond-title { font-size: 30px; line-height: 1.15; font-weight: 700; letter-spacing: -.015em; }
+.pond-subtitle { margin-top: 6px; font-size: 13px; line-height: 1.55; max-width: 720px; }
+.pond-breadcrumb { color: var(--dsw-alias-brand-primary); font-size: 12px; font-weight: 600; margin-bottom: 9px; gap: 4px; transition: color .18s var(--pond-ease); }
+.pond-breadcrumb:hover { color: var(--dsw-alias-label-primary); }
+.pond-header-actions { gap: 8px; }
+.pond-header-actions .pond-btn { height: 34px; padding: 0 14px; border-radius: 999px; }
+.pond-header-actions .pond-btn-ghost { border-color: var(--pond-hairline); background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 66%, transparent); box-shadow: 0 1px 2px color-mix(in srgb, black 5%, transparent); }
+.pond-header-actions .pond-btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 82%, transparent); }
+
+.pond-tabs {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 18px;
+  padding: 4px;
+  gap: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 55%, transparent);
+  border: 1px solid var(--pond-hairline);
+  box-shadow: inset 0 1px 1px color-mix(in srgb, var(--dsw-alias-label-primary) 3%, transparent);
+}
+.pond-tab {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 15px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-secondary);
+  transition: background .18s var(--pond-ease), color .18s var(--pond-ease), box-shadow .18s var(--pond-ease);
+}
+.pond-tab:hover { color: var(--dsw-alias-label-primary); background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 48%, transparent); }
+.pond-tab[aria-selected="true"] {
+  color: var(--dsw-alias-label-primary);
+  border-bottom-color: transparent;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 94%, transparent);
+  box-shadow: 0 1px 3px color-mix(in srgb, black 12%, transparent), 0 6px 16px color-mix(in srgb, black 8%, transparent);
+}
+.pond-tab-count { min-width: 19px; height: 19px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 85%, transparent); font-size: 10.5px; font-weight: 600; }
+.pond-tab[aria-selected="true"] .pond-tab-count { color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, var(--dsw-alias-bg-layer-2)); }
+
+.pond-content { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--dsw-alias-label-secondary) 28%, transparent) transparent; }
+.pond-content-inner { max-width: 1480px; padding: 24px 30px 40px; gap: 20px; }
+.pond-content-with-fab .pond-content-inner { padding-bottom: 108px; }
+.pond-content-with-insight-dock .pond-content-inner { padding-bottom: calc(var(--pond-insight-dock-height, 88px) + 52px); }
+
+.pond-card, .pond-kpi, .pond-pond-card, .pond-farm-card, .pond-file-drop {
+  border-radius: var(--pond-radius-card);
+  border: 1px solid var(--pond-hairline);
+  background: var(--pond-card-bg);
+  box-shadow: var(--pond-shadow-card);
+}
+.pond-card { padding: 20px; }
+.pond-card-head { margin-bottom: 16px; align-items: center; }
+.pond-card-title { font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+.pond-card-desc { margin-top: 5px; font-size: 12.5px; }
+.pond-kpi {
+  padding: 18px 20px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, var(--dsw-alias-bg-layer-1)), color-mix(in srgb, var(--dsw-alias-bg-layer-1) 96%, var(--dsw-alias-bg-base)) 54%);
+}
+.pond-kpis { grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); }
+.pond-kpi-picker { position: relative; display: inline-flex; max-width: 100%; min-width: 0; font-size: inherit; line-height: inherit; }
+.pond-kpi-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  min-width: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color .18s var(--pond-ease);
+}
+.pond-kpi-picker-trigger:hover { color: var(--dsw-alias-brand-primary); }
+.pond-kpi-picker-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pond-kpi-picker-chevron { display: inline-flex; flex: 0 0 auto; color: var(--dsw-alias-label-secondary); transition: transform .2s var(--pond-ease), color .2s var(--pond-ease); transform: rotate(90deg); }
+.pond-kpi-picker[data-open="true"] .pond-kpi-picker-chevron { color: var(--dsw-alias-label-primary); transform: rotate(-90deg); }
+.pond-kpi-picker-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: -6px;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+  max-width: min(340px, calc(100vw - 36px));
+  max-height: 300px;
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 58%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--dsw-alias-bg-overlay) 82%, transparent);
+  box-shadow: 0 1px 2px color-mix(in srgb, black 6%, transparent), 0 22px 60px color-mix(in srgb, black 24%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  transform-origin: top left;
+  animation: pond-menu-in .16s var(--pond-ease);
+}
+@keyframes pond-menu-in {
+  from { opacity: 0; transform: translateY(-4px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.pond-kpi-picker-option {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: background .16s var(--pond-ease), color .16s var(--pond-ease);
+}
+.pond-kpi-picker-option:hover, .pond-kpi-picker-option:focus-visible { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent); }
+.pond-kpi-picker-option[aria-selected="true"] { color: var(--dsw-alias-brand-primary); font-weight: 600; }
+.pond-kpi-picker-option-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pond-kpi-picker-check { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 16px; height: 16px; color: var(--dsw-alias-brand-primary); }
+.pond-kpi-label { font-size: 11.5px; font-weight: 600; letter-spacing: .02em; }
+.pond-kpi-value { margin-top: 7px; font-size: 26px; line-height: 1.16; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.pond-kpi-sub { margin-top: 7px; }
+.pond-pond-grid { gap: 16px; }
+.pond-pond-card { padding: 20px; gap: 14px; transition: border-color .4s var(--pond-ease), box-shadow .4s var(--pond-ease); }
+.pond-pond-card-focus { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 48%, var(--pond-hairline)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent), var(--pond-shadow-card); }
+.pond-farm-card {
+  transition: transform .22s var(--pond-ease), box-shadow .22s var(--pond-ease), border-color .22s var(--pond-ease);
+}
+.pond-farm-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 35%, var(--pond-hairline));
+  box-shadow: 0 2px 4px color-mix(in srgb, black 6%, transparent), 0 20px 48px color-mix(in srgb, black 13%, transparent);
+}
+.pond-farm-summary { border-radius: 14px; padding: 12px 14px; }
+.pond-add-farm, .pond-file-drop {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 52%, transparent);
+  box-shadow: none;
+}
+.pond-add-farm:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 82%, var(--dsw-alias-brand-primary) 4%); transform: translateY(-1px); }
+.pond-file-drop { padding: 22px; }
+
+.pond-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--pond-radius-md);
+  border-color: color-mix(in srgb, var(--dsw-alias-border-l2) 68%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 86%, transparent);
+  box-shadow: 0 1px 2px color-mix(in srgb, black 6%, transparent);
+  font-weight: 550;
+  transition: background .18s var(--pond-ease), border-color .18s var(--pond-ease), box-shadow .18s var(--pond-ease), transform .18s var(--pond-ease), opacity .18s var(--pond-ease);
+}
+.pond-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 98%, var(--dsw-alias-bg-base)); border-color: color-mix(in srgb, var(--dsw-alias-border-l2) 90%, transparent); }
+.pond-btn:active:not(:disabled) { transform: translateY(1px); }
+.pond-btn-primary {
+  border-color: transparent;
+  background: var(--dsw-alias-button-primary-fill, var(--dsw-alias-brand-primary));
+  color: var(--dsw-alias-label-primary-foreground, var(--dsw-alias-label-primary-inverted, var(--dsw-alias-bg-base)));
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--dsw-alias-brand-primary) 24%, transparent), inset 0 1px 0 color-mix(in srgb, var(--dsw-alias-bg-layer-1) 35%, transparent);
+}
+.pond-btn-primary:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 88%, var(--dsw-alias-label-primary))); border-color: transparent; opacity: 1; }
+.pond-btn-ghost { border-color: transparent; background: transparent; box-shadow: none; }
+.pond-btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 52%, transparent); }
+.pond-btn-danger { border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); color: var(--dsw-alias-state-error-primary); box-shadow: none; }
+.pond-btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 16%, transparent); }
+.pond-btn-sm { height: 28px; padding: 0 10px; border-radius: var(--pond-radius-sm); font-size: 12px; }
+
+.pond-input, .pond-select, .pond-textarea {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--pond-radius-md);
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 64%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 72%, var(--dsw-alias-bg-base));
+  box-shadow: inset 0 1px 2px color-mix(in srgb, black 5%, transparent);
+  font-size: 13px;
+  transition: border-color .18s var(--pond-ease), box-shadow .18s var(--pond-ease), background .18s var(--pond-ease);
+}
+.pond-textarea { padding: 10px 12px; min-height: 78px; }
+.pond-input:focus, .pond-select:focus, .pond-textarea:focus {
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 68%, var(--dsw-alias-border-l2));
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 92%, var(--dsw-alias-bg-base));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent);
+  outline: none;
+}
+.pond-field { gap: 7px; }
+.pond-field-label { font-weight: 550; }
+.pond-form-grid, .pond-form-grid-3, .pond-form-grid-4 { gap: 14px; }
+.pond-toolbar { gap: 12px; margin-bottom: 14px; }
+
+.pond-table-wrap { border-radius: var(--pond-radius-lg); border-color: var(--pond-hairline); background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 72%, transparent); box-shadow: 0 1px 2px color-mix(in srgb, black 5%, transparent); }
+.pond-table { font-size: 13px; }
+.pond-table th { padding: 11px 12px; font-size: 11px; letter-spacing: .02em; background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 78%, var(--dsw-alias-bg-layer-1)); border-bottom-color: var(--pond-hairline); }
+.pond-table td { padding: 11px 12px; border-bottom-color: color-mix(in srgb, var(--dsw-alias-border-l1) 60%, transparent); }
+.pond-table tbody tr:hover { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, transparent); }
+.pond-insight { padding: 12px 14px; border-radius: 14px; }
+.pond-insight-title { font-size: 13.5px; }
+.pond-insight-detail { font-size: 12.5px; }
+.pond-badge { min-height: 21px; padding: 2px 9px; }
+.pond-severity { padding: 3px 7px; border-radius: 7px; }
+
+.pond-modal-backdrop {
+  padding: 24px;
+  background: color-mix(in srgb, black 32%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+.pond-modal {
+  border-radius: 24px;
+  border-color: color-mix(in srgb, var(--dsw-alias-border-l2) 72%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-bg-overlay) 93%, transparent);
+  box-shadow: 0 30px 90px color-mix(in srgb, black 36%, transparent);
+  scrollbar-width: thin;
+}
+.pond-modal-head { padding: 22px 24px 0; }
+.pond-modal-title { font-size: 18px; letter-spacing: -.01em; }
+.pond-modal-body { padding: 16px 24px 24px; gap: 16px; }
+.pond-modal-head .pond-btn { width: 30px; height: 30px; padding: 0; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 62%, transparent); }
+.pond-modal-head .pond-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 90%, transparent); }
+.pond-modal-foot { padding-top: 4px; gap: 10px; }
+.pond-agent-body { padding: 14px 22px 22px; gap: 14px; }
+.pond-agent-log { gap: 12px; padding: 4px 4px 4px 2px; }
+.pond-agent-bubble { border-radius: 20px; padding: 10px 14px; border-color: var(--pond-hairline); background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 70%, var(--dsw-alias-bg-layer-1)); }
+.pond-agent-msg[data-role="user"] .pond-agent-bubble { border-color: transparent; background: var(--dsw-alias-button-primary-fill, var(--dsw-alias-brand-primary)); color: var(--dsw-alias-label-primary-foreground, var(--dsw-alias-label-primary-inverted, var(--dsw-alias-bg-base))); }
+.pond-agent-msg-text { font-size: 13.5px; line-height: 1.65; }
+.pond-agent-expand { display: inline; margin-left: 6px; padding: 0; border: 0; background: transparent; color: var(--dsw-alias-brand-primary); font: inherit; font-size: 12.5px; cursor: pointer; }
+.pond-agent-expand:hover { text-decoration: underline; }
+.pond-agent-diagram { margin-top: 10px; padding: 12px 13px; border: 1px solid color-mix(in srgb, var(--pond-hairline) 88%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 58%, transparent); }
+.pond-agent-diagram-title { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-secondary); }
+.pond-agent-diagram-steps { display: flex; flex-direction: column; }
+.pond-agent-diagram-step { display: flex; gap: 9px; }
+.pond-agent-diagram-marker { display: flex; flex-direction: column; align-items: center; flex: 0 0 22px; width: 22px; }
+.pond-agent-diagram-index { width: 22px; height: 22px; border-radius: 999px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, var(--dsw-alias-bg-layer-1)); color: var(--dsw-alias-brand-primary); font-size: 11px; font-weight: 700; line-height: 1; }
+.pond-agent-diagram-line { flex: 1 1 auto; width: 2px; min-height: 10px; margin: 3px 0; border-radius: 2px; background: color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent); }
+.pond-agent-diagram-copy { flex: 1 1 auto; min-width: 0; margin-bottom: 10px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--pond-hairline) 86%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, var(--dsw-alias-bg-layer-1)); }
+.pond-agent-diagram-step:last-child .pond-agent-diagram-copy { margin-bottom: 0; }
+.pond-agent-diagram-label { font-size: 13px; font-weight: 650; line-height: 1.45; color: var(--dsw-alias-label-primary); }
+.pond-agent-diagram-detail { margin-top: 2px; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); }
+.pond-agent-diagram-steps-compact .pond-agent-diagram-copy { margin-bottom: 8px; }
+.pond-agent-diagram-steps-compact .pond-agent-diagram-step:last-child .pond-agent-diagram-copy { margin-bottom: 0; }
+.pond-agent-funnel-layout { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.pond-agent-funnel { flex: 0 0 148px; min-width: 130px; display: flex; justify-content: center; }
+.pond-agent-funnel-shape { width: 100%; display: flex; flex-direction: column; filter: drop-shadow(0 8px 16px color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent)); }
+.pond-agent-funnel-layer { height: 36px; display: flex; align-items: center; justify-content: center; min-width: 0; }
+.pond-agent-funnel-layer-label { padding: 0 4px; font-size: 11px; font-weight: 650; color: var(--dsw-alias-label-primary); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pond-agent-funnel-layout .pond-agent-diagram-steps { flex: 1 1 180px; min-width: 160px; }
+.pond-agent-points { margin: 10px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 5px; font-size: 13px; line-height: 1.6; color: var(--dsw-alias-label-primary); }
+.pond-agent-points li { padding-left: 2px; }
+.pond-agent-points li::marker { color: var(--dsw-alias-brand-primary); }
+.pond-agent-table-wrap { margin-top: 10px; padding: 11px 12px 4px; border: 1px solid color-mix(in srgb, var(--pond-hairline) 86%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 72%, transparent); }
+.pond-agent-table-title { margin-bottom: 8px; font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-secondary); }
+.pond-agent-table-scroll { overflow-x: auto; }
+.pond-agent-table { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.5; }
+.pond-agent-table th { padding: 7px 8px; border-bottom: 1px solid var(--pond-hairline); text-align: left; font-weight: 650; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+.pond-agent-table td { padding: 7px 8px; border-bottom: 1px solid var(--pond-hairline); color: var(--dsw-alias-label-primary); vertical-align: top; overflow-wrap: anywhere; }
+.pond-agent-table tbody tr:last-child td { border-bottom: 0; }
+.pond-agent-table td:first-child { font-weight: 600; }
+.pond-agent-bars { margin-top: 10px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--pond-hairline) 86%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 72%, transparent); }
+.pond-agent-bars-title { margin-bottom: 10px; font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-secondary); }
+.pond-agent-bars-list { display: flex; flex-direction: column; gap: 9px; }
+.pond-agent-bar-row { display: grid; grid-template-columns: minmax(56px, 28%) minmax(80px, 1fr) auto; align-items: center; gap: 8px; font-size: 12px; }
+.pond-agent-bar-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-primary); }
+.pond-agent-bar-track { height: 8px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, var(--dsw-alias-bg-layer-2)); }
+.pond-agent-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--dsw-alias-brand-primary) 65%, var(--dsw-alias-bg-layer-1)), var(--dsw-alias-brand-primary)); }
+.pond-agent-bar-value { white-space: nowrap; font-size: 11.5px; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }
+.pond-agent-details { border-top-color: var(--pond-hairline); }
+.pond-agent-chart { border-radius: 14px; padding: 12px; }
+.pond-agent-doc { border-radius: 14px; padding: 10px 12px; }
+.pond-agent-doc-preview { border-radius: 12px; }
+.pond-doc-viewer-backdrop { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 24px; background: color-mix(in srgb, black 38%, transparent); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); }
+.pond-doc-viewer { width: min(1100px, 100%); height: min(90vh, 940px); display: flex; flex-direction: column; overflow: hidden; border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 72%, transparent); border-radius: 24px; background: color-mix(in srgb, var(--dsw-alias-bg-overlay) 96%, transparent); box-shadow: 0 30px 90px color-mix(in srgb, black 38%, transparent); }
+.pond-doc-viewer-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--pond-hairline); background: color-mix(in srgb, var(--dsw-alias-bg-overlay) 80%, transparent); }
+.pond-doc-viewer-title-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
+.pond-doc-viewer-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pond-doc-viewer-name { margin: 0; font-size: 15px; font-weight: 650; line-height: 1.4; color: var(--dsw-alias-label-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pond-doc-viewer-meta { font-size: 11.5px; color: var(--dsw-alias-label-secondary); }
+.pond-doc-viewer-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; }
+.pond-doc-viewer-actions .pond-btn { height: 32px; }
+.pond-doc-viewer-close { flex: 0 0 auto; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 72%, transparent); color: var(--dsw-alias-label-primary); cursor: pointer; }
+.pond-doc-viewer-close:hover { background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 100%, transparent); }
+.pond-doc-viewer-alert { flex: 0 0 auto; margin: 10px 18px 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent); color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 1.5; }
+.pond-doc-viewer-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 26px 30px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 96%, transparent); }
+.pond-doc-viewer-body[data-kind="pdf"] { padding: 0; overflow: hidden; background: var(--dsw-alias-bg-layer-2); }
+.pond-doc-viewer-body[data-kind="loading"], .pond-doc-viewer-body[data-kind="error"] { display: flex; align-items: center; justify-content: center; }
+.pond-doc-viewer-status { color: var(--dsw-alias-label-secondary); font-size: 13px; }
+.pond-doc-viewer-error { max-width: 680px; padding: 12px 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 28%, transparent); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 7%, var(--dsw-alias-bg-layer-1)); color: var(--dsw-alias-state-error-primary); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pond-doc-viewer-note { margin: 0 auto 14px; max-width: 920px; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 70%, transparent); color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.55; }
+.pond-doc-viewer-text-wrap { max-width: 920px; margin: 0 auto; }
+.pond-doc-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.65; color: var(--dsw-alias-label-primary); }
+.pond-doc-viewer-image-wrap { display: flex; align-items: center; justify-content: center; min-height: 100%; }
+.pond-doc-image { display: block; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 14px; border: 1px solid var(--pond-hairline); background: var(--dsw-alias-bg-layer-2); }
+.pond-doc-pdf { display: block; width: 100%; height: 100%; min-height: 70vh; border: 0; background: var(--dsw-alias-bg-layer-2); }
+.pond-doc-viewer-pages { display: flex; flex-direction: column; gap: 4px; }
+.pond-doc-pages { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.pond-doc-page { margin: 0; width: 100%; max-width: 960px; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.pond-doc-page img { display: block; max-width: 100%; height: auto; border: 1px solid var(--pond-hairline); border-radius: 12px; background: var(--dsw-alias-bg-layer-1); box-shadow: 0 10px 30px color-mix(in srgb, black 12%, transparent); }
+.pond-doc-page figcaption { color: var(--dsw-alias-label-secondary); font-size: 11.5px; }
+.pond-doc-viewer-empty { max-width: 540px; margin: 12vh auto 0; text-align: center; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 1.65; }
+.pond-doc-viewer-empty p { margin: 0 0 14px; }
+.pond-md-viewer { max-width: 860px; margin: 0 auto; color: var(--dsw-alias-label-primary); font-size: 14px; line-height: 1.72; overflow-wrap: anywhere; }
+.pond-md-viewer > :first-child { margin-top: 0; }
+.pond-md-viewer h1, .pond-md-viewer h2, .pond-md-viewer h3, .pond-md-viewer h4 { margin: 1.35em 0 .55em; line-height: 1.32; font-weight: 650; letter-spacing: -.01em; }
+.pond-md-viewer h1 { font-size: 24px; }
+.pond-md-viewer h2 { font-size: 19px; }
+.pond-md-viewer h3 { font-size: 16px; }
+.pond-md-viewer h4 { font-size: 14px; }
+.pond-md-viewer p { margin: 0 0 12px; }
+.pond-md-viewer ul, .pond-md-viewer ol { margin: 0 0 12px; padding-left: 22px; }
+.pond-md-viewer li { margin: 4px 0; }
+.pond-md-viewer li > ul, .pond-md-viewer li > ol { margin: 4px 0 0; }
+.pond-md-viewer blockquote { margin: 0 0 14px; padding: 8px 14px; border-left: 3px solid var(--dsw-alias-brand-primary); border-radius: 0 10px 10px 0; background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 64%, transparent); color: var(--dsw-alias-label-secondary); }
+.pond-md-viewer code { padding: 2px 5px; border-radius: 5px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 78%, transparent); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9em; }
+.pond-md-viewer pre { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--pond-hairline); border-radius: 12px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 70%, transparent); overflow: auto; }
+.pond-md-viewer pre code { padding: 0; background: transparent; font-size: 12.5px; line-height: 1.55; }
+.pond-md-viewer table { width: 100%; margin: 0 0 14px; border-collapse: collapse; font-size: 13px; }
+.pond-md-viewer th, .pond-md-viewer td { padding: 7px 9px; border: 1px solid var(--pond-hairline); text-align: left; vertical-align: top; }
+.pond-md-viewer th { background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 76%, transparent); font-weight: 600; }
+.pond-md-viewer a { color: var(--dsw-alias-brand-primary); text-decoration: none; }
+.pond-md-viewer a:hover { text-decoration: underline; }
+.pond-md-viewer img { max-width: 100%; height: auto; border-radius: 10px; }
+.pond-md-viewer hr { margin: 18px 0; border: 0; border-top: 1px solid var(--pond-hairline); }
+.pond-subtitle, .pond-card-desc, .pond-source-footer,
+.pond-banner[role="note"],
+.pond-file-drop > .pond-small.pond-muted,
+.pond-radio .pond-muted,
+.pond-import-actions > .pond-small { display: none; }
+.pond-agent-composer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 55%, transparent);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 58%, var(--dsw-alias-bg-layer-1));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--dsw-alias-bg-layer-1) 65%, transparent), 0 8px 26px color-mix(in srgb, black 6%, transparent);
+}
+.pond-agent-compose-row { display: flex; align-items: flex-end; gap: 6px; min-width: 0; }
+.pond-agent-composer .pond-agent-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  resize: none;
+  overflow-y: auto;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.pond-agent-composer .pond-agent-input:focus {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.pond-agent-icon-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  transition: background .16s var(--pond-ease), color .16s var(--pond-ease), transform .16s var(--pond-ease), opacity .16s var(--pond-ease);
+}
+.pond-agent-icon-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 70%, transparent); color: var(--dsw-alias-label-primary); }
+.pond-agent-icon-btn:active:not(:disabled) { transform: scale(.95); }
+.pond-agent-icon-btn:disabled { opacity: .38; cursor: default; }
+.pond-agent-icon-btn[data-open="true"] { background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 75%, transparent); color: var(--dsw-alias-label-primary); }
+.pond-agent-icon-btn[data-recording="true"] { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); color: var(--dsw-alias-state-error-primary); }
+.pond-agent-send-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--dsw-alias-button-primary-fill, var(--dsw-alias-brand-primary));
+  color: var(--dsw-alias-label-primary-foreground, var(--dsw-alias-label-primary-inverted, var(--dsw-alias-bg-base)));
+  cursor: pointer;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--dsw-alias-brand-primary) 24%, transparent);
+  transition: background .16s var(--pond-ease), opacity .16s var(--pond-ease), transform .16s var(--pond-ease);
+}
+.pond-agent-send-btn:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 88%, var(--dsw-alias-label-primary))); }
+.pond-agent-send-btn:active:not(:disabled) { transform: scale(.95); }
+.pond-agent-send-btn:disabled { opacity: .36; background: color-mix(in srgb, var(--dsw-alias-label-secondary) 30%, var(--dsw-alias-bg-layer-2)); box-shadow: none; color: var(--dsw-alias-bg-layer-1); }
+.pond-agent-attachments { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 2px; }
+.pond-agent-attachment-chip { display: inline-flex; align-items: center; gap: 8px; max-width: min(250px, 100%); padding: 4px 7px 4px 5px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 40%, transparent); background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 62%, transparent); font-size: 12px; color: var(--dsw-alias-label-primary); }
+.pond-agent-attachment-thumb { width: 34px; height: 34px; border-radius: 9px; overflow: hidden; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 75%, transparent); color: var(--dsw-alias-label-secondary); }
+.pond-agent-attachment-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pond-agent-attachment-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pond-agent-attachment-remove { flex: 0 0 auto; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+.pond-agent-attachment-remove:hover { background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 70%, transparent); color: var(--dsw-alias-label-primary); }
+.pond-agent-attach-menu { position: absolute; left: 8px; bottom: calc(100% + 10px); z-index: 90; display: flex; flex-direction: column; gap: 2px; min-width: 176px; padding: 6px; border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 58%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--dsw-alias-bg-overlay) 82%, transparent); box-shadow: 0 1px 2px color-mix(in srgb, black 6%, transparent), 0 18px 50px color-mix(in srgb, black 22%, transparent); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); transform-origin: bottom left; animation: pond-menu-in .16s var(--pond-ease); }
+.pond-agent-attach-option { appearance: none; -webkit-appearance: none; display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 8px 12px; border: 0; border-radius: 11px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.pond-agent-attach-option:hover, .pond-agent-attach-option:focus-visible { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent); }
+.pond-agent-attach-option .pond-icon { color: var(--dsw-alias-brand-primary); }
+.pond-agent-composer-error { padding: 0 6px; color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 1.4; }
+.pond-agent-voice-status { display: flex; align-items: center; gap: 8px; padding: 0 6px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.pond-agent-voice-status[data-state="recording"] { color: var(--dsw-alias-label-primary); }
+.pond-agent-voice-indicator { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.pond-agent-voice-status[data-state="recording"] .pond-agent-voice-indicator { color: var(--dsw-alias-state-error-primary); animation: pond-voice-pulse 1.1s ease-in-out infinite; }
+.pond-agent-voice-status[data-state="preparing"] .pond-agent-voice-indicator,
+.pond-agent-voice-status[data-state="requesting"] .pond-agent-voice-indicator,
+.pond-agent-voice-status[data-state="transcribing"] .pond-agent-voice-indicator { color: var(--dsw-alias-brand-primary); animation: pond-voice-pulse 1.1s ease-in-out infinite; }
+.pond-agent-voice-label { flex: 1 1 auto; min-width: 0; }
+.pond-agent-voice-cancel { padding: 2px 4px; border: 0; background: transparent; color: var(--dsw-alias-brand-primary); font: inherit; font-size: 12px; cursor: pointer; }
+@keyframes pond-voice-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .45; transform: scale(.8); }
+}
+.pond-agent-msg-attachments { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pond-agent-msg-attachment { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 60%, transparent); color: var(--dsw-alias-label-secondary); font-size: 11.5px; }
+button.pond-agent-msg-attachment { border: 0; font: inherit; text-align: left; cursor: pointer; }
+button.pond-agent-msg-attachment:disabled { cursor: default; opacity: .78; }
+button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, var(--dsw-alias-bg-layer-2)); }
+.pond-agent-msg[data-role="user"] button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 30%, transparent); }
+.pond-agent-msg[data-role="user"] .pond-agent-msg-attachment { background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 20%, transparent); color: inherit; }
+.pond-agent-typing { font-size: 12.5px; }
+
+.pond-toast { right: 24px; bottom: 24px; padding: 12px 14px; border-radius: 15px; background: color-mix(in srgb, var(--dsw-alias-bg-overlay) 84%, transparent); box-shadow: var(--pond-shadow-float); -webkit-backdrop-filter: blur(26px) saturate(160%); backdrop-filter: blur(26px) saturate(160%); }
+.pond-fab {
+  right: 24px;
+  bottom: 24px;
+  height: 44px;
+  padding: 0 17px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 70%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-bg-overlay) 80%, transparent);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: var(--pond-shadow-float);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  transition: background .18s var(--pond-ease), transform .18s var(--pond-ease), box-shadow .18s var(--pond-ease);
+}
+.pond-fab:hover { background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 92%, var(--dsw-alias-bg-base)); }
+.pond-fab .pond-icon { color: var(--dsw-alias-brand-primary); }
+.pond-insight-dock { left: 24px; bottom: 24px; max-width: min(400px, calc(100vw - 48px)); }
+.pond-insight-dock-shell {
+  width: min(380px, calc(100vw - 48px));
+  padding: 14px 16px;
+  gap: 9px;
+  border-radius: 20px;
+  border-color: color-mix(in srgb, var(--dsw-alias-border-l2) 65%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-bg-overlay) 80%, transparent);
+  box-shadow: var(--pond-shadow-float);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+}
+.pond-insight-dock-badge { padding: 3px 8px; }
+.pond-insight-dock-top { font-size: 12px; }
+.pond-insight-dock-list { padding-top: 10px; }
+.pond-insight-dock-list .pond-insights { gap: 8px; }
+.pond-insight-dock-list .pond-insight { align-items: center; padding: 9px 11px; border-radius: 12px; }
+.pond-insight-dock-link { width: 100%; appearance: none; -webkit-appearance: none; cursor: pointer; text-align: left; color: inherit; font: inherit; font-weight: 500; transition: border-color .18s var(--pond-ease), background .18s var(--pond-ease); }
+.pond-insight-dock-link:hover { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent); }
+.pond-insight-dock-item-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; line-height: 1.45; font-weight: 550; }
+.pond-insight-dock-item-chevron { display: inline-flex; flex: 0 0 auto; color: var(--dsw-alias-label-secondary); transition: transform .18s var(--pond-ease), color .18s var(--pond-ease); }
+.pond-insight-dock-link:hover .pond-insight-dock-item-chevron { color: var(--dsw-alias-label-primary); transform: translateX(2px); }
+.pond-insight-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.pond-content::-webkit-scrollbar, .pond-agent-log::-webkit-scrollbar, .pond-insight-dock-list::-webkit-scrollbar, .pond-modal::-webkit-scrollbar, .pond-table-wrap::-webkit-scrollbar { width: 10px; height: 10px; }
+.pond-content::-webkit-scrollbar-track, .pond-agent-log::-webkit-scrollbar-track, .pond-insight-dock-list::-webkit-scrollbar-track, .pond-modal::-webkit-scrollbar-track, .pond-table-wrap::-webkit-scrollbar-track { background: transparent; }
+.pond-content::-webkit-scrollbar-thumb, .pond-agent-log::-webkit-scrollbar-thumb, .pond-insight-dock-list::-webkit-scrollbar-thumb, .pond-modal::-webkit-scrollbar-thumb, .pond-table-wrap::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  background-color: color-mix(in srgb, var(--dsw-alias-label-secondary) 28%, transparent);
+}
+
+.pond-ui :focus-visible { outline: 2px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 75%, transparent); outline-offset: 2px; }
+
+@media (max-width: 680px) {
+  .pond-header { padding: 20px 16px 14px; }
+  .pond-header-main { gap: 12px; }
+  .pond-title { font-size: 25px; }
+  .pond-subtitle { font-size: 12px; }
+  .pond-tabs { margin-top: 14px; padding: 3px; }
+  .pond-tab { padding: 7px 12px; font-size: 12.5px; }
+  .pond-content-inner { padding: 16px 16px 28px; gap: 14px; }
+  .pond-card { padding: 16px; border-radius: 18px; }
+  .pond-kpi { padding: 15px 16px; border-radius: 18px; }
+  .pond-kpi-value { font-size: 24px; }
+  .pond-pond-card { padding: 16px; gap: 12px; border-radius: 18px; }
+  .pond-card-head { margin-bottom: 14px; }
+  .pond-content-with-fab .pond-content-inner { padding-bottom: 92px; }
+  .pond-content-with-insight-dock .pond-content-inner { padding-bottom: calc(var(--pond-insight-dock-height, 88px) + 80px); }
+  .pond-fab { right: 16px; bottom: 16px; height: 42px; padding: 0 15px; }
+  .pond-insight-dock { left: 16px; bottom: 68px; max-width: calc(100vw - 32px); }
+  .pond-insight-dock-shell { width: min(360px, calc(100vw - 32px)); border-radius: 18px; }
+  .pond-modal-backdrop { padding: 14px; }
+  .pond-modal { border-radius: 20px; }
+  .pond-modal-head { padding: 18px 18px 0; }
+  .pond-modal-body { padding: 14px 18px 18px; }
+  .pond-agent-body { padding: 12px 16px 18px; }
+  .pond-agent-bubble { border-radius: 18px; }
+  .pond-table th, .pond-table td { padding: 9px 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pond-ui *, .pond-ui *::before, .pond-ui *::after { transition-duration: .001ms !important; animation-duration: .001ms !important; }
+  .pond-farm-card:hover { transform: none; }
+  .pond-add-farm:hover:not(:disabled) { transform: none; }
+  .pond-btn:active:not(:disabled) { transform: none; }
+}
+`;
+
     function installStyles() {
       if (typeof document === 'undefined' || !document.head) return () => {};
       const style = document.createElement('style');
       style.dataset.pondDataStudio = 'true';
-      style.textContent = CSS;
+      style.textContent = `${CSS}\n${APPLE_CSS}`;
       document.head.appendChild(style);
       return () => style.remove();
     }
@@ -537,8 +1141,7 @@ function cultureModeLabel(locale, mode) {
       return number;
     }
 
-    function downloadText(fileName, text, mime) {
-      const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+    function downloadBlob(fileName, blob) {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
@@ -547,6 +1150,100 @@ function cultureModeLabel(locale, mode) {
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function downloadText(fileName, text, mime) {
+      downloadBlob(fileName, new Blob([text], { type: mime || 'text/plain;charset=utf-8' }));
+    }
+
+    function base64ToBlob(base64, mime) {
+      const binary = window.atob(String(base64 || ''));
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index += 1) {
+        bytes[index] = binary.charCodeAt(index);
+      }
+      return new Blob([bytes], { type: mime || 'application/octet-stream' });
+    }
+
+    function downloadBase64(fileName, base64, mime) {
+      downloadBlob(fileName, base64ToBlob(base64, mime));
+    }
+
+    function arrayBufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      for (let index = 0; index < bytes.length; index += 0x8000) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(index, index + 0x8000));
+      }
+      return window.btoa(binary);
+    }
+
+    function isTabularImportFile(fileName) {
+      return /\.(xlsx|xls|csv|tsv)$/i.test(String(fileName || ''));
+    }
+
+    function isAgentImageType(mimeType) {
+      return AGENT_IMAGE_TYPES.has(String(mimeType || '').toLowerCase());
+    }
+
+    function agentImageMimeForFile(file) {
+      if (isAgentImageType(file?.type)) return String(file.type).toLowerCase();
+      const name = String(file?.name || '').toLowerCase();
+      if (name.endsWith('.png')) return 'image/png';
+      if (name.endsWith('.jpg') || name.endsWith('.jpeg')) return 'image/jpeg';
+      if (name.endsWith('.webp')) return 'image/webp';
+      if (name.endsWith('.gif')) return 'image/gif';
+      return '';
+    }
+
+    function formatVoiceClock(seconds) {
+      const safe = Math.max(0, Math.floor(Number(seconds) || 0));
+      return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
+    }
+
+    function encodePcm16Wav(samples) {
+      const bytes = new Uint8Array(44 + samples.length * 2);
+      const view = new DataView(bytes.buffer);
+      const text = (at, value) => {
+        for (let index = 0; index < value.length; index += 1) bytes[at + index] = value.charCodeAt(index);
+      };
+      text(0, 'RIFF');
+      view.setUint32(4, bytes.length - 8, true);
+      text(8, 'WAVE');
+      text(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, 16000, true);
+      view.setUint32(28, 32000, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      text(36, 'data');
+      view.setUint32(40, samples.length * 2, true);
+      for (let index = 0; index < samples.length; index += 1) {
+        const sample = Math.max(-1, Math.min(1, samples[index]));
+        view.setInt16(44 + index * 2, Math.round(sample * (sample < 0 ? 32768 : 32767)), true);
+      }
+      return bytes;
+    }
+
+    async function recordedBlobToWavBase64(blob, maxSeconds) {
+      const context = new AudioContext();
+      try {
+        const decoded = await context.decodeAudioData(await blob.arrayBuffer());
+        const seconds = Math.min(Number(decoded.duration) || 0, maxSeconds);
+        const frames = Math.max(1, Math.floor(seconds * 16000));
+        const offline = new OfflineAudioContext(1, frames, 16000);
+        const source = offline.createBufferSource();
+        source.buffer = decoded;
+        source.connect(offline.destination);
+        source.start();
+        const rendered = await offline.startRendering();
+        const wav = encodePcm16Wav(rendered.getChannelData(0));
+        return { base64: arrayBufferToBase64(wav.buffer), seconds: frames / 16000 };
+      } finally {
+        try { await context.close(); } catch { /* context already closed */ }
+      }
     }
 
     function csvCell(value) {
@@ -627,6 +1324,10 @@ function cultureModeLabel(locale, mode) {
             h('path', { d: 'M4 2.4h5.2l3.3 3.3v7.9H4Z' }),
             h('path', { d: 'M9.2 2.4v3.3h3.3' }),
             h('path', { d: 'M6 8.2h4.2M6 10.6h4.2' }));
+        case 'eye':
+          return h('svg', common,
+            h('path', { d: 'M1.8 8s2.3-4.1 6.2-4.1S14.2 8 14.2 8s-2.3 4.1-6.2 4.1S1.8 8 1.8 8Z' }),
+            h('circle', { cx: 8, cy: 8, r: 2 }));
         case 'assistant':
           return h('svg', common,
             h('path', { d: 'M3.1 3.1h9.8a1 1 0 0 1 1 1v5.8a1 1 0 0 1-1 1H7.2L4.2 13.4v-2.5H3.1a1 1 0 0 1-1-1V4.1a1 1 0 0 1 1-1Z' }),
@@ -647,6 +1348,20 @@ function cultureModeLabel(locale, mode) {
           return h('svg', common, h('circle', { cx: 8, cy: 8, r: 5.7 }), h('path', { d: 'M8 5v5.4' }), h('path', { d: 'M5.8 8.4 8 10.6l2.2-2.2' }));
         case 'reset':
           return h('svg', common, h('path', { d: 'M3.2 8a4.8 4.8 0 1 0 1.5-3.5' }), h('path', { d: 'M3 2.8v3.1h3.1' }));
+        case 'image':
+          return h('svg', common,
+            h('rect', { x: 2.3, y: 2.8, width: 11.4, height: 10.4, rx: 2 }),
+            h('circle', { cx: 5.7, cy: 6.2, r: 1.05, fill: 'currentColor', stroke: 'none' }),
+            h('path', { d: 'M2.8 11.2 5.7 8.5l2.4 2.1 2-1.7 3.1 2.7' }));
+        case 'mic':
+          return h('svg', common,
+            h('rect', { x: 5.9, y: 2.1, width: 4.2, height: 7.2, rx: 2.1 }),
+            h('path', { d: 'M3.9 7.5a4.1 4.1 0 0 0 8.2 0' }),
+            h('path', { d: 'M8 11.6v2.1' }));
+        case 'stop':
+          return h('svg', common, h('rect', { x: 4.1, y: 4.1, width: 7.8, height: 7.8, rx: 2, fill: 'currentColor', stroke: 'none' }));
+        case 'arrow-up':
+          return h('svg', common, h('path', { d: 'M8 13V3.2' }), h('path', { d: 'M4.2 7 8 3.2 11.8 7' }));
         default:
           return null;
       }
@@ -949,8 +1664,72 @@ function cultureModeLabel(locale, mode) {
     function KpiCard({ label, value, sub }) {
       return h('div', { className: 'pond-kpi' },
         h('p', { className: 'pond-kpi-label' }, label),
-        h('p', { className: 'pond-kpi-value' }, value),
+        h('div', { className: 'pond-kpi-value' }, value),
         sub ? h('p', { className: 'pond-kpi-sub' }, sub) : null);
+    }
+
+    function PondKpiPicker({ value, ponds, locale, onChange }) {
+      const [open, setOpen] = useState(false);
+      const rootRef = useRef(null);
+      const triggerRef = useRef(null);
+      const selected = value === 'all' ? null : ponds.find((pond) => pond.id === value) || null;
+      const label = selected ? selected.name : T(locale, '全部塘口', 'All ponds');
+
+      useEffect(() => {
+        if (!open) return undefined;
+        const closeOutside = (event) => {
+          if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
+        };
+        const closeEscape = (event) => {
+          if (event.key !== 'Escape') return;
+          setOpen(false);
+          if (triggerRef.current && typeof triggerRef.current.focus === 'function') triggerRef.current.focus();
+        };
+        document.addEventListener('pointerdown', closeOutside, true);
+        document.addEventListener('keydown', closeEscape);
+        return () => {
+          document.removeEventListener('pointerdown', closeOutside, true);
+          document.removeEventListener('keydown', closeEscape);
+        };
+      }, [open]);
+
+      function choose(next) {
+        onChange(next);
+        setOpen(false);
+        if (triggerRef.current && typeof triggerRef.current.focus === 'function') triggerRef.current.focus();
+      }
+
+      const option = (optionValue, optionLabel) => h('button', {
+        key: optionValue,
+        type: 'button',
+        role: 'option',
+        'aria-selected': value === optionValue,
+        className: 'pond-kpi-picker-option',
+        onClick: () => choose(optionValue),
+      },
+      h('span', { className: 'pond-kpi-picker-option-label' }, optionLabel),
+      h('span', { className: 'pond-kpi-picker-check', 'aria-hidden': 'true' },
+        value === optionValue ? h(Icon, { name: 'check', size: 14 }) : null));
+
+      return h('div', { className: 'pond-kpi-picker', ref: rootRef, 'data-open': open ? 'true' : 'false' },
+        h('button', {
+          ref: triggerRef,
+          type: 'button',
+          className: 'pond-kpi-picker-trigger',
+          'aria-haspopup': 'listbox',
+          'aria-expanded': open,
+          'aria-label': T(locale, `选择塘口，当前：${label}`, `Select pond, current: ${label}`),
+          onClick: () => setOpen((current) => !current),
+        },
+        h('span', { className: 'pond-kpi-picker-value' }, label),
+        h('span', { className: 'pond-kpi-picker-chevron', 'aria-hidden': 'true' }, h(Icon, { name: 'right', size: 14 }))),
+        open ? h('div', {
+          className: 'pond-kpi-picker-menu',
+          role: 'listbox',
+          'aria-label': T(locale, '塘口列表', 'Pond list'),
+        },
+        option('all', T(locale, '全部塘口', 'All ponds')),
+        ponds.map((pond) => option(pond.id, pond.name))) : null);
     }
 
     function EmptyState({ title, description, action }) {
@@ -979,27 +1758,43 @@ function cultureModeLabel(locale, mode) {
     function OverviewTab({ workspace, analysis, locale, navigate, onAddPond }) {
       const [feedPondId, setFeedPondId] = useState('all');
       const [waterPondId, setWaterPondId] = useState('');
+      const [kpiPondId, setKpiPondId] = useState('all');
       const ponds = analysis.ponds;
       const summary = analysis.summary;
-      const cultureDayItems = ponds.map((pond) => ({
-        name: pond.name,
-        days: Number.isFinite(pond.cultureDays) ? pond.cultureDays : null,
-      }));
-      const validCultureDays = cultureDayItems.map((item) => item.days).filter(Number.isFinite);
-      const minCultureDays = validCultureDays.length ? Math.min(...validCultureDays) : null;
-      const maxCultureDays = validCultureDays.length ? Math.max(...validCultureDays) : null;
-      const cultureDayRange = minCultureDays === null
-        ? '—'
-        : minCultureDays === maxCultureDays
-          ? T(locale, `${minCultureDays} 天`, `${minCultureDays} days`)
-          : T(locale, `${minCultureDays}–${maxCultureDays} 天`, `${minCultureDays}–${maxCultureDays} days`);
-      const cultureDayList = cultureDayItems.length
-        ? cultureDayItems.map((item) => T(
-          locale,
-          `${item.name} ${item.days === null ? '—' : `${item.days} 天`}`,
-          `${item.name} ${item.days === null ? '—' : `${item.days} days`}`,
-        )).join(' · ')
-        : T(locale, '暂无塘口', 'No ponds');
+
+      const selectedKpiPond = kpiPondId === 'all' ? null : ponds.find((pond) => pond.id === kpiPondId) || null;
+      const kpiPondFilter = selectedKpiPond ? selectedKpiPond.id : 'all';
+      const kpiPondSub = selectedKpiPond
+        ? T(locale,
+          `${fmtNum(selectedKpiPond.areaMu, 2)} 亩 · ${cultureModeLabel(locale, pondCultureMode(selectedKpiPond))}`,
+          `${fmtNum(selectedKpiPond.areaMu, 2)} mu · ${cultureModeLabel(locale, pondCultureMode(selectedKpiPond))}`)
+        : T(locale,
+          `共 ${summary.pondCount} 口塘 · 总水面 ${fmtNum(summary.totalAreaMu, 2)} 亩`,
+          `${summary.pondCount} ponds · ${fmtNum(summary.totalAreaMu, 2)} mu in total`);
+      const kpiDensity = selectedKpiPond ? selectedKpiPond.densityPerMu : summary.stockingDensityPerMu;
+      const kpiStockingWan = selectedKpiPond ? selectedKpiPond.stocking : summary.totalStockingWan;
+      const kpiWhiteWan = selectedKpiPond ? (selectedKpiPond.whiteShrimpWan ?? 0) : summary.totalWhiteWan;
+      const kpiMacroWan = selectedKpiPond ? (selectedKpiPond.macroShrimpWan ?? 0) : summary.totalMacroWan;
+      const kpiFeedJin = selectedKpiPond ? selectedKpiPond.feed.totalJin : summary.totalFeedJin;
+      const kpiFeedSub = selectedKpiPond
+        ? T(locale,
+          `投喂 ${selectedKpiPond.feed.positiveDays} 天 · 日均 ${fmtNum(selectedKpiPond.feed.avgDailyJin, 2)} 斤`,
+          `${selectedKpiPond.feed.positiveDays} feeding days · avg ${fmtNum(selectedKpiPond.feed.avgDailyJin, 2)} jin`)
+        : T(locale,
+          `${summary.totalFeedPositiveDays} 塘·天 · 日均 ${fmtNum(summary.avgDailyFeedJin, 2)} 斤`,
+          `${summary.totalFeedPositiveDays} pond-days · avg ${fmtNum(summary.avgDailyFeedJin, 2)} jin`);
+      const kpiCultureDays = selectedKpiPond
+        ? (selectedKpiPond.cultureDays !== null && selectedKpiPond.cultureDays !== undefined ? T(locale, `${selectedKpiPond.cultureDays} 天`, `${selectedKpiPond.cultureDays} days`) : '—')
+        : '';
+      const kpiCultureDaysSub = selectedKpiPond
+        ? T(locale, `截至今日${selectedKpiPond.stockingDate ? ` · 放苗 ${selectedKpiPond.stockingDate}` : ''}`, `As of today${selectedKpiPond.stockingDate ? ` · stocked ${selectedKpiPond.stockingDate}` : ''}`)
+        : '';
+      const kpiPondPicker = h(PondKpiPicker, {
+        value: kpiPondFilter,
+        ponds,
+        locale,
+        onChange: setKpiPondId,
+      });
 
       const pondIndex = useMemo(() => new Map(ponds.map((pond, index) => [pond.id, index])), [ponds]);
       const colorFor = useCallback(
@@ -1091,24 +1886,24 @@ function cultureModeLabel(locale, mode) {
       return h(React.Fragment, null,
         h('div', { className: 'pond-kpis' },
           h(KpiCard, {
-            label: T(locale, '塘口 / 水面', 'Ponds / area'),
-            value: T(locale, `${summary.pondCount} 口`, `${summary.pondCount} ponds`),
-            sub: T(locale, `${fmtNum(summary.totalAreaMu, 2)} 亩 · 亩均密度 ${fmtNum(summary.stockingDensityPerMu, 2)} 万尾/亩`, `${fmtNum(summary.totalAreaMu, 2)} mu · density per mu ${fmtNum(summary.stockingDensityPerMu, 2)} ×10k/mu`),
+            label: T(locale, '塘口', 'Pond'),
+            value: kpiPondPicker,
+            sub: kpiPondSub,
           }),
           h(KpiCard, {
-            label: T(locale, '放养总量', 'Stocking'),
-            value: T(locale, `${fmtNum(summary.totalStockingWan, 2)} 万尾`, `${fmtNum(summary.totalStockingWan, 2)} ×10k`),
-            sub: T(locale, `白虾 ${fmtNum(summary.totalWhiteWan, 2)} · 沼虾 ${fmtNum(summary.totalMacroWan, 2)} 万尾`, `White ${fmtNum(summary.totalWhiteWan, 2)} · Macro ${fmtNum(summary.totalMacroWan, 2)} ×10k`),
+            label: T(locale, '密度', 'Density'),
+            value: T(locale, `${fmtNum(kpiDensity, 2)} 万尾/亩`, `${fmtNum(kpiDensity, 2)} ×10k/mu`),
+            sub: T(locale, `放养 ${fmtNum(kpiStockingWan, 2)} 万尾 · 白虾 ${fmtNum(kpiWhiteWan, 2)} · 沼虾 ${fmtNum(kpiMacroWan, 2)} 万尾`, `Stocking ${fmtNum(kpiStockingWan, 2)} ×10k · White ${fmtNum(kpiWhiteWan, 2)} · Macro ${fmtNum(kpiMacroWan, 2)} ×10k`),
           }),
           h(KpiCard, {
             label: T(locale, '累计投喂', 'Total feed'),
-            value: T(locale, `${fmtNum(summary.totalFeedJin, 1)} 斤`, `${fmtNum(summary.totalFeedJin, 1)} jin`),
-            sub: T(locale, `${summary.totalFeedPositiveDays} 塘·天 · 日均 ${fmtNum(summary.avgDailyFeedJin, 2)} 斤`, `${summary.totalFeedPositiveDays} pond-days · avg ${fmtNum(summary.avgDailyFeedJin, 2)} jin`),
+            value: T(locale, `${fmtNum(kpiFeedJin, 1)} 斤`, `${fmtNum(kpiFeedJin, 1)} jin`),
+            sub: kpiFeedSub,
           }),
           h(KpiCard, {
             label: T(locale, '养殖天数', 'Culture days'),
-            value: cultureDayRange,
-            sub: T(locale, `截至今日 · ${cultureDayList}`, `As of today · ${cultureDayList}`),
+            value: kpiCultureDays,
+            sub: kpiCultureDaysSub,
           })),
 
         h('div', { className: 'pond-chart-grid' },
@@ -1186,7 +1981,7 @@ function cultureModeLabel(locale, mode) {
                 h('td', { className: 'pond-table-num' }, pond.cultureDays !== null && pond.cultureDays !== undefined ? String(pond.cultureDays) : '—'),
                 h('td', { className: 'pond-table-num' }, fmtNum(pond.feed.totalJin, 1)))))))),
 
-        h('div', { className: 'pond-small pond-muted' },
+        h('div', { className: 'pond-small pond-muted pond-source-footer' },
           T(locale,
             `数据来源：${workspace.source?.baseName || '—'}${workspace.source?.fileName ? `（${workspace.source.fileName}）` : ''} · 最近导入 ${formatDateTime(workspace.source?.importedAt, locale)}`,
             `Source: ${workspace.source?.baseName || '—'}${workspace.source?.fileName ? ` (${workspace.source.fileName})` : ''} · last import ${formatDateTime(workspace.source?.importedAt, locale)}`)));
@@ -1194,8 +1989,68 @@ function cultureModeLabel(locale, mode) {
 
     const insightDockPositions = new Map();
 
-    function InsightsDock({ insights, locale, farmId }) {
+    function insightDockTargets(insight, locale) {
+      const pondId = insight.pondId || null;
+      const waterRisk = {
+        id: 'water',
+        tab: 'water',
+        pondId,
+        riskOnly: true,
+        label: T(locale, '查看风险 / 关注水质', 'Open risk / watch water'),
+      };
+      const water = {
+        id: 'water',
+        tab: 'water',
+        pondId,
+        label: T(locale, '查看水质记录', 'Open water records'),
+      };
+      const feed = {
+        id: 'feed',
+        tab: 'feed',
+        pondId,
+        label: T(locale, '查看投喂记录', 'Open feed records'),
+      };
+      const ponds = {
+        id: 'ponds',
+        tab: 'ponds',
+        pondId,
+        label: T(locale, '查看塘口档案', 'Open pond profiles'),
+      };
+      const importData = {
+        id: 'import',
+        tab: 'import',
+        label: T(locale, '查看导入 / 备份', 'Open import / backup'),
+      };
+      switch (insight.code) {
+        case 'water_risk_nitrogen':
+        case 'water_risk_other':
+        case 'water_watch':
+          return [waterRisk];
+        case 'no_water':
+        case 'monitoring_gap':
+          return [water];
+        case 'feed_water_correlation':
+          return [waterRisk, feed];
+        case 'unexplained_zero_feed':
+        case 'feed_intensity':
+        case 'peak_intensity':
+          return [feed];
+        case 'fcr_high':
+          return [ponds, feed];
+        case 'harvest_incomplete':
+          return [{ ...ponds, pondId: insight.targetPondId || null }];
+        case 'hardness_high':
+          return [water];
+        case 'data_quality':
+          return [importData];
+        default:
+          return [];
+      }
+    }
+
+    function InsightsDock({ insights, locale, farmId, navigate }) {
       const [expanded, setExpanded] = useState(false);
+      const [detailInsight, setDetailInsight] = useState(null);
       const [position, setPosition] = useState(() => (farmId && insightDockPositions.get(farmId)) || null);
       const [dragging, setDragging] = useState(false);
       const shellRef = useRef(null);
@@ -1335,6 +2190,7 @@ function cultureModeLabel(locale, mode) {
       const dockStyle = dockPosition
         ? { left: dockPosition.left, top: dockPosition.top, right: 'auto', bottom: 'auto' }
         : undefined;
+      const detailTargets = detailInsight ? insightDockTargets(detailInsight, locale) : [];
       return h('div', {
         ref: dockRef,
         className: 'pond-insight-dock',
@@ -1379,15 +2235,18 @@ function cultureModeLabel(locale, mode) {
             'aria-label': T(locale, '全部智能洞察', 'All insights'),
             tabIndex: 0,
           },
-            h('div', { className: 'pond-insights' }, items.map((insight, index) => h('div', {
+            h('div', { className: 'pond-insights' }, items.map((insight, index) => h('button', {
               key: `${insight.code}-${insight.pondId || 'global'}-${index}`,
-              className: 'pond-insight',
+              type: 'button',
+              className: 'pond-insight pond-insight-dock-link',
               'data-tone': insight.tone || 'info',
+              title: insight.title,
+              'aria-label': T(locale, `查看洞察详情：${insight.title}`, `Open insight details: ${insight.title}`),
+              onClick: () => setDetailInsight(insight),
             },
             h('span', { className: 'pond-severity', 'data-severity': insight.severity }, insight.severity),
-            h('div', { className: 'pond-insight-body' },
-              h('p', { className: 'pond-insight-title' }, insight.title),
-              h('p', { className: 'pond-insight-detail' }, insight.detail))))))
+            h('span', { className: 'pond-insight-dock-item-title' }, insight.title),
+            h('span', { className: 'pond-insight-dock-item-chevron', 'aria-hidden': 'true' }, h(Icon, { name: 'right', size: 14 }))))))
           : h('div', { className: 'pond-insight-dock-summary' },
             severityCounts.length
               ? h('div', { className: 'pond-insight-dock-badges' },
@@ -1403,7 +2262,35 @@ function cultureModeLabel(locale, mode) {
                 h('span', { className: 'pond-insight-dock-top-text' }, topInsight.title))
               : null))
         : h('div', { className: 'pond-insight-dock-empty' },
-          T(locale, '当前没有触发的风险洞察，继续记录投喂与水质数据。', 'No findings triggered; keep recording feed and water samples.'))));
+          T(locale, '当前没有触发的风险洞察，继续记录投喂与水质数据。', 'No findings triggered; keep recording feed and water samples.'))),
+      detailInsight
+        ? h(ModalShell, {
+          title: T(locale, '洞察详情', 'Insight details'),
+          onClose: () => setDetailInsight(null),
+        },
+        h('div', { className: 'pond-modal-body' },
+          h('div', { className: 'pond-insight-detail-summary' },
+            h('div', { className: 'pond-insight', 'data-tone': detailInsight.tone || 'info' },
+              h('span', { className: 'pond-severity', 'data-severity': detailInsight.severity }, detailInsight.severity),
+              h('div', { className: 'pond-insight-body' },
+                h('p', { className: 'pond-insight-title' }, detailInsight.title),
+                h('p', { className: 'pond-insight-detail' }, detailInsight.detail)))),
+          detailTargets.length
+            ? h('div', { className: 'pond-insight-detail-actions' },
+              detailTargets.map((target, index) => h(Button, {
+                key: target.id,
+                variant: index === 0 ? 'primary' : 'default',
+                onClick: () => {
+                  setDetailInsight(null);
+                  setExpanded(false);
+                  if (typeof navigate === 'function') {
+                    navigate(target.tab, { pondId: target.pondId || null, riskOnly: target.riskOnly === true });
+                  }
+                },
+              }, target.label)))
+            : h('p', { className: 'pond-small pond-muted' },
+              T(locale, '这条洞察暂时没有可跳转的数据位置。', 'No linked data location for this insight.'))))
+        : null);
     }
 
     function FeedFormModal({ record, ponds, farmId, locale, onClose, onSaved, notify }) {
@@ -1757,12 +2644,12 @@ function cultureModeLabel(locale, mode) {
               saving ? T(locale, '保存中…', 'Saving…') : T(locale, '保存', 'Save')))));
     }
 
-    function WaterTab({ workspace, analysis, farmId, locale, notify, onChanged, askConfirm, initialPondId, navigate, onAddPond }) {
+    function WaterTab({ workspace, analysis, farmId, locale, notify, onChanged, askConfirm, initialPondId, initialRiskOnly = false, navigate, onAddPond }) {
       const ponds = workspace.data.ponds;
       const [pondFilter, setPondFilter] = useState(initialPondId || 'all');
       const [start, setStart] = useState('');
       const [end, setEnd] = useState('');
-      const [riskOnly, setRiskOnly] = useState(false);
+      const [riskOnly, setRiskOnly] = useState(Boolean(initialRiskOnly));
       const [page, setPage] = useState(1);
       const [formRecord, setFormRecord] = useState(null);
       const pondMap = useMemo(() => new Map(ponds.map((pond) => [pond.id, pond.name])), [ponds]);
@@ -2117,7 +3004,7 @@ function cultureModeLabel(locale, mode) {
               saving ? T(locale, '保存中…', 'Saving…') : T(locale, '保存', 'Save')))));
     }
 
-    function PondProfileCard({ pond, locale, onEdit, onDelete }) {
+    function PondProfileCard({ pond, locale, onEdit, onDelete, focused = false }) {
       const item = (label, value) => h('div', null,
         h('div', { className: 'pond-meta-label' }, label),
         h('div', { className: 'pond-meta-value' }, value));
@@ -2161,7 +3048,7 @@ function cultureModeLabel(locale, mode) {
           item(T(locale, '投料量', 'Feed used'), T(locale, `${fmtNum(pond.feedUsedJin, 1)} 斤`, `${fmtNum(pond.feedUsedJin, 1)} jin`)),
         ];
 
-      return h('article', { className: 'pond-pond-card' },
+      return h('article', { className: `pond-pond-card${focused ? ' pond-pond-card-focus' : ''}`, 'data-pond-id': pond.id },
         h('div', { className: 'pond-pond-head' },
           h('div', { style: { minWidth: 0 } },
             h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
@@ -2188,8 +3075,24 @@ function cultureModeLabel(locale, mode) {
           : null);
     }
 
-    function PondsTab({ workspace, analysis, farmId, locale, notify, onChanged, askConfirm, onAddPond, onEditPond }) {
+    function PondsTab({ workspace, analysis, farmId, locale, notify, onChanged, askConfirm, onAddPond, onEditPond, initialPondId = null }) {
       const ponds = analysis.ponds;
+      const [focusedPondId, setFocusedPondId] = useState(initialPondId || null);
+
+      useEffect(() => {
+        setFocusedPondId(initialPondId || null);
+        if (!initialPondId) return undefined;
+        const scrollTimer = window.setTimeout(() => {
+          const cards = Array.from(document.querySelectorAll('.pond-pond-card'));
+          const target = cards.find((card) => card.getAttribute('data-pond-id') === initialPondId);
+          if (target && typeof target.scrollIntoView === 'function') target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }, 80);
+        const clearTimer = window.setTimeout(() => setFocusedPondId(null), 2400);
+        return () => {
+          window.clearTimeout(scrollTimer);
+          window.clearTimeout(clearTimer);
+        };
+      }, [initialPondId]);
 
       function removePond(pond) {
         askConfirm({
@@ -2220,6 +3123,7 @@ function cultureModeLabel(locale, mode) {
             key: pond.id,
             pond,
             locale,
+            focused: focusedPondId === pond.id,
             onEdit: () => onEditPond(pond),
             onDelete: () => removePond(pond),
           })));
@@ -2254,6 +3158,7 @@ function cultureModeLabel(locale, mode) {
       const [dragOver, setDragOver] = useState(false);
       const [error, setError] = useState('');
       const [result, setResult] = useState(null);
+      const [exporting, setExporting] = useState(false);
       const fileInputRef = useRef(null);
       const aliveRef = useRef(true);
       const source = workspace.source || {};
@@ -2266,12 +3171,20 @@ function cultureModeLabel(locale, mode) {
       }, [isSeed]);
       useEffect(() => () => { aliveRef.current = false; }, []);
 
-      async function performImport(text, fileName, modeToUse) {
+      async function readImportPayload(selectedFile) {
+        if (isTabularImportFile(selectedFile.name)) {
+          const buffer = await selectedFile.arrayBuffer();
+          return { rawBase64: arrayBufferToBase64(buffer) };
+        }
+        return { raw: await selectedFile.text() };
+      }
+
+      async function performImport(payload, fileName, modeToUse) {
         setBusy(true);
         setError('');
         try {
           const data = await api('import', {
-            raw: text,
+            ...payload,
             fileName,
             farmId,
             mode: modeToUse,
@@ -2292,7 +3205,11 @@ function cultureModeLabel(locale, mode) {
 
       function startImport() {
         if (!file || busy) {
-          if (!file) setError(T(locale, '请先选择 .base 或 .json 文件', 'Choose a .base or .json file first'));
+          if (!file) setError(T(locale, '请先选择 .base、.json、.xlsx、.xls、.csv 或 .tsv 文件', 'Choose a .base, .json, .xlsx, .xls, .csv or .tsv file first'));
+          return;
+        }
+        if (!/\.(base|json|xlsx|xls|csv|tsv)$/i.test(file.name)) {
+          setError(T(locale, '不支持该文件类型；请选择 .base、.json、.xlsx、.xls、.csv 或 .tsv 文件', 'Unsupported file type; choose a .base, .json, .xlsx, .xls, .csv or .tsv file'));
           return;
         }
         if (file.size > 32 * 1024 * 1024) {
@@ -2303,9 +3220,9 @@ function cultureModeLabel(locale, mode) {
         setError('');
         (async () => {
           try {
-            const text = await file.text();
+            const payload = await readImportPayload(file);
             const fileName = file.name;
-            const data = await api('preview_import', { raw: text, fileName, farmId, mode }, locale);
+            const data = await api('preview_import', { ...payload, fileName, farmId, mode }, locale);
             if (!aliveRef.current) return;
             setBusy(false);
             askConfirm({
@@ -2317,7 +3234,7 @@ function cultureModeLabel(locale, mode) {
                 ? T(locale, '覆盖导入', 'Replace and import')
                 : T(locale, '合并导入', 'Merge and import'),
               tone: mode === 'replace' ? 'danger' : 'default',
-              onConfirm: async () => { await performImport(text, fileName, mode); },
+              onConfirm: async () => { await performImport(payload, fileName, mode); },
             });
           } catch (err) {
             if (!aliveRef.current) return;
@@ -2350,6 +3267,52 @@ function cultureModeLabel(locale, mode) {
         delete exported.agentHistory;
         downloadText(`${safeFileName(baseName)}.workspace.json`, JSON.stringify(exported, null, 2), 'application/json;charset=utf-8');
         notify(T(locale, '已导出当前工作区 JSON', 'Workspace JSON exported'), 'success');
+      }
+
+      async function exportExcel() {
+        if (exporting) return;
+        setExporting(true);
+        try {
+          const data = await api('export_excel', { farmId }, locale);
+          downloadBase64(
+            data.fileName || `${safeFileName(baseName)}-workspace.xlsx`,
+            data.base64,
+            data.mime,
+          );
+          notify(T(locale, '已导出完整 Excel 工作簿', 'Complete Excel workbook exported'), 'success');
+        } catch (err) {
+          notify(err && err.message ? err.message : String(err), 'danger');
+        } finally {
+          setExporting(false);
+        }
+      }
+
+      function exportPondsCsv() {
+        const headers = locale === 'en'
+          ? ['Pond', 'Area (mu)', 'Culture mode', 'Stocking date', 'White stocking (×10k)', 'Macro stocking (×10k)', 'Harvest date', 'White harvest date', 'Macro harvest date', 'Output (jin)', 'Feed used (jin)', 'White output (jin)', 'White feed used (jin)', 'Macro output (jin)', 'Macro feed used (jin)']
+          : ['塘口', '面积(亩)', '养殖模式', '放苗日期', '白虾放养量(万尾)', '沼虾放养量(万尾)', '抓虾日期', '白虾抓虾日期', '沼虾抓虾日期', '产量(斤)', '投料量(斤)', '白虾产量(斤)', '白虾投料量(斤)', '沼虾产量(斤)', '沼虾投料量(斤)'];
+        const rows = analysis.ponds.map((pond) => {
+          const counts = pondStockCounts(pond);
+          return [
+            pond.name,
+            pond.areaMu ?? '',
+            cultureModeLabel(locale, counts.mode),
+            pond.stockingDate || '',
+            counts.white ?? '',
+            counts.macro ?? '',
+            pond.harvestDate || '',
+            pond.harvestWhiteDate || '',
+            pond.harvestMacroDate || '',
+            pond.outputJin ?? '',
+            pond.feedUsedJin ?? '',
+            pond.whiteOutputJin ?? '',
+            pond.whiteFeedUsedJin ?? '',
+            pond.macroOutputJin ?? '',
+            pond.macroFeedUsedJin ?? '',
+          ];
+        });
+        downloadText(`${safeFileName(baseName)}-ponds.csv`, toCsv(headers, rows), 'text/csv;charset=utf-8');
+        notify(T(locale, '已导出塘口 CSV', 'Pond CSV exported'), 'success');
       }
 
       function exportFeedCsv() {
@@ -2409,14 +3372,18 @@ function cultureModeLabel(locale, mode) {
         : '—';
       const rawStatsText = stats.sourceFormat === 'workspace'
         ? T(locale, `工作区 JSON · ${stats.rawRecords ?? '—'} 条`, `Workspace JSON · ${stats.rawRecords ?? '—'} records`)
-        : T(locale, `${stats.rawTables ?? '—'} 张表 / ${stats.rawRecords ?? '—'} 条`, `${stats.rawTables ?? '—'} tables / ${stats.rawRecords ?? '—'} records`);
+        : stats.sourceFormat === 'xlsx' || stats.sourceFormat === 'xls'
+          ? T(locale, `Excel 工作簿 · ${stats.rawTables ?? '—'} 张表 / ${stats.rawRecords ?? '—'} 条`, `Excel workbook · ${stats.rawTables ?? '—'} tables / ${stats.rawRecords ?? '—'} records`)
+          : stats.sourceFormat === 'csv' || stats.sourceFormat === 'tsv'
+            ? T(locale, `CSV / TSV · ${stats.rawTables ?? '—'} 张表 / ${stats.rawRecords ?? '—'} 条`, `CSV / TSV · ${stats.rawTables ?? '—'} tables / ${stats.rawRecords ?? '—'} records`)
+            : T(locale, `${stats.rawTables ?? '—'} 张表 / ${stats.rawRecords ?? '—'} 条`, `${stats.rawTables ?? '—'} tables / ${stats.rawRecords ?? '—'} records`);
 
       return h(React.Fragment, null,
         h('div', { className: 'pond-banner', role: 'note', style: { marginBottom: 14 } },
           h(Icon, { name: 'upload', size: 16 }),
           h('div', null, T(locale,
-            '日常请直接使用「添加塘口」按钮或在「塘口档案」添加塘口，再到「投喂记录」「水质记录」手工录入。下面的导入/上传仅用于批量迁移已有 .base 或恢复 JSON 备份。',
-            'For daily use, add ponds with the Add pond button or under Pond profiles, then enter feed and water records directly. The import/upload below is only for bulk-migrating an existing .base or restoring a JSON backup.'))),
+            '日常请直接使用「添加塘口」按钮或在「塘口档案」添加塘口，再到「投喂记录」「水质记录」手工录入。下面的导入 / 上传用于批量迁移已有 .base、Excel 工作簿、CSV/TSV，或恢复 JSON 备份。',
+            'For daily use, add ponds with the Add pond button or under Pond profiles, then enter feed and water records directly. The import/upload below is for bulk-migrating an existing .base, Excel workbook or CSV/TSV, or restoring a JSON backup.'))),
         h('section', { className: 'pond-card' },
           h('div', { className: 'pond-card-head' },
             h('div', null,
@@ -2448,12 +3415,13 @@ function cultureModeLabel(locale, mode) {
         h('section', { className: 'pond-card' },
           h('div', { className: 'pond-card-head' },
             h('div', null,
-              h('h2', { className: 'pond-card-title' }, T(locale, '导入 .base 或工作区 JSON（备用）', 'Import .base or workspace JSON (fallback)')),
-              h('p', { className: 'pond-card-desc' }, T(locale, '支持飞书多维表格导出文件（.base，内含 gzipSnapshot）以及本插件导出的 `.workspace.json` 备份。文件只在本机解析。', 'Supports Feishu/Lark Base exports (.base with gzipSnapshot) and `.workspace.json` backups exported by this plugin. The file is parsed locally.'))),
+              h('h2', { className: 'pond-card-title' }, T(locale, '导入数据文件', 'Import data file')),
+              h('p', { className: 'pond-card-desc' }, T(locale, '支持飞书 .base、Excel（.xlsx/.xls）、CSV/TSV，以及本插件导出的 .workspace.json 备份。Excel 可包含「塘口档案」「投喂记录」「水质记录」工作表；CSV 会自动识别表类型。文件只在本机解析。', 'Supports Feishu .base, Excel (.xlsx/.xls), CSV/TSV, and .workspace.json backups exported by this plugin. Excel may contain Pond profiles, Feed records and Water records sheets; CSV tables are detected automatically. The file is parsed locally.'))),
             null),
           h('div', {
             className: 'pond-file-drop',
             'data-drag': dragOver ? 'true' : undefined,
+            title: T(locale, '支持 .base、.xlsx/.xls、.csv/.tsv 和 .json', 'Supports .base, .xlsx/.xls, .csv/.tsv and .json'),
             onDragOver: (event) => { event.preventDefault(); setDragOver(true); },
             onDragLeave: () => setDragOver(false),
             onDrop: (event) => {
@@ -2470,7 +3438,7 @@ function cultureModeLabel(locale, mode) {
           },
             h('div', { className: 'pond-inline-actions' },
               h('input', {
-                ref: fileInputRef, type: 'file', accept: '.base,.json,application/json', style: { display: 'none' },
+                ref: fileInputRef, type: 'file', accept: '.base,.json,.xlsx,.xls,.csv,.tsv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/tab-separated-values', style: { display: 'none' },
                 onChange: (event) => {
                   const next = event.target.files && event.target.files[0] ? event.target.files[0] : null;
                   setFile(next);
@@ -2486,7 +3454,7 @@ function cultureModeLabel(locale, mode) {
                 },
                 disabled: busy,
               },
-                file ? T(locale, '重新选择文件', 'Choose another file') : T(locale, '选择 .base / .json 文件', 'Choose .base / .json file')),
+                file ? T(locale, '重新选择文件', 'Choose another file') : T(locale, '选择数据文件', 'Choose data file')),
               file ? h('span', { className: 'pond-small' }, `${file.name} · ${formatBytes(file.size)}`) : h('span', { className: 'pond-small pond-muted' }, T(locale, '尚未选择文件', 'No file selected'))),
             h('div', { className: 'pond-small pond-muted' }, T(locale, '也可以把文件拖到这里。', 'You can also drop the file here.')),
             h('div', { className: 'pond-radio-row', role: 'radiogroup', 'aria-label': T(locale, '导入方式', 'Import mode') },
@@ -2512,12 +3480,17 @@ function cultureModeLabel(locale, mode) {
           h('div', { className: 'pond-card-head' },
             h('div', null,
               h('h2', { className: 'pond-card-title' }, T(locale, '导出与备份', 'Export and backup')),
-              h('p', { className: 'pond-card-desc' }, T(locale, '导出的 JSON 可直接在本页导入恢复；CSV 用于留档和表格分析。', 'Exported JSON can be imported back on this page; CSV is for archival and spreadsheet analysis.'))),
+              h('p', { className: 'pond-card-desc' }, T(locale, 'Excel 工作簿包含「塘口档案」「投喂记录」「水质记录」三个工作表，可编辑后重新导入；JSON 可直接在本页导入恢复；CSV 用于留档和表格分析，其中塘口、投喂、水质 CSV 都可重新导入。', 'The Excel workbook includes Pond profiles, Feed records and Water records worksheets and can be edited then imported again. JSON can be restored here; CSV is for archival, spreadsheet analysis and can also be re-imported.'))),
             null),
           h('div', { className: 'pond-import-actions' },
+            h(Button, {
+              icon: 'download', onClick: exportExcel,
+              disabled: exporting || (!workspace.data.ponds.length && !workspace.data.feed.length && !workspace.data.water.length),
+            }, exporting ? T(locale, '正在生成…', 'Generating…') : T(locale, '导出 Excel', 'Export Excel')),
             h(Button, { icon: 'download', onClick: exportJson, disabled: !workspace.data.ponds.length && !workspace.data.feed.length }, T(locale, '导出 JSON', 'Export JSON')),
             h(Button, { icon: 'download', onClick: exportFeedCsv, disabled: !workspace.data.feed.length }, T(locale, '导出投喂 CSV', 'Export feed CSV')),
-            h(Button, { icon: 'download', onClick: exportWaterCsv, disabled: !workspace.data.water.length }, T(locale, '导出水质 CSV', 'Export water CSV')))),
+            h(Button, { icon: 'download', onClick: exportWaterCsv, disabled: !workspace.data.water.length }, T(locale, '导出水质 CSV', 'Export water CSV')),
+            h(Button, { icon: 'download', onClick: exportPondsCsv, disabled: !analysis.ponds.length }, T(locale, '导出塘口 CSV', 'Export pond CSV')))),
 
         h('section', { className: 'pond-card' },
           h('div', { className: 'pond-card-head' },
@@ -2774,25 +3747,814 @@ function cultureModeLabel(locale, mode) {
       return lines;
     }
 
-    function WorkbenchAgentModal({ workspace, analysis, locale, messages, busy, onSend, onClose }) {
+    function AgentMessageText({ text, locale, collapsible = true }) {
+      const source = String(text || '');
+      const [expanded, setExpanded] = useState(false);
+      if (!source.trim()) return null;
+      const lineCount = source.split(/\r?\n/).length;
+      const isLong = collapsible && (source.length > 360 || lineCount > 7);
+      if (!isLong) return h('div', { className: 'pond-agent-msg-text' }, source);
+      const preview = source.length > 360
+        ? `${source.slice(0, 360).trimEnd()}…`
+        : `${source.split(/\r?\n/).slice(0, 7).join('\n').trimEnd()}…`;
+      return h('div', { className: 'pond-agent-msg-text' },
+        expanded ? source : preview,
+        h('button', {
+          type: 'button',
+          className: 'pond-agent-expand',
+          onClick: () => setExpanded((value) => !value),
+        }, expanded ? T(locale, '收起', 'Show less') : T(locale, '展开全文', 'Show more')));
+    }
+
+    function AgentLogicDiagram({ diagram, locale }) {
+      const steps = Array.isArray(diagram?.steps) ? diagram.steps.filter((step) => (
+        step && typeof step.label === 'string' && step.label.trim()
+      )) : [];
+      const levels = Array.isArray(diagram?.levels) ? diagram.levels.filter((level) => (
+        level && typeof level.label === 'string' && level.label.trim()
+      )) : [];
+      const isFunnel = diagram?.kind === 'funnel' && levels.length >= 2;
+      if (!isFunnel && steps.length < 2) return null;
+      const renderSteps = (compact) => h('div', {
+        className: `pond-agent-diagram-steps${compact ? ' pond-agent-diagram-steps-compact' : ''}`,
+      }, steps.map((step, index) => h('div', { key: index, className: 'pond-agent-diagram-step' },
+        h('div', { className: 'pond-agent-diagram-marker' },
+          h('span', { className: 'pond-agent-diagram-index' }, String(index + 1)),
+          !compact && index < steps.length - 1
+            ? h('span', { className: 'pond-agent-diagram-line', 'aria-hidden': 'true' })
+            : null),
+        h('div', { className: 'pond-agent-diagram-copy' },
+          h('div', { className: 'pond-agent-diagram-label' }, step.label),
+          step.detail ? h('div', { className: 'pond-agent-diagram-detail' }, step.detail) : null))));
+      const funnel = isFunnel ? h('div', { className: 'pond-agent-funnel' },
+        h('div', { className: 'pond-agent-funnel-shape' }, levels.map((level, index) => {
+          const total = levels.length;
+          const top = 100 - (index / total) * 64;
+          const bottom = 100 - ((index + 1) / total) * 64;
+          const clip = `polygon(${50 - top / 2}% 0, ${50 + top / 2}% 0, ${50 + bottom / 2}% 100%, ${50 - bottom / 2}% 100%)`;
+          return h('div', {
+            key: index,
+            className: 'pond-agent-funnel-layer',
+            title: level.detail || level.label,
+            style: {
+              clipPath: clip,
+              WebkitClipPath: clip,
+              background: `color-mix(in srgb, var(--dsw-alias-brand-primary) ${4 + index * 3}%, var(--dsw-alias-bg-layer-1))`,
+            },
+          }, h('span', { className: 'pond-agent-funnel-layer-label' }, level.label));
+        }))) : null;
+      return h('div', {
+        className: 'pond-agent-diagram',
+        'data-kind': isFunnel ? 'funnel' : 'flow',
+        role: 'group',
+        'aria-label': T(locale, '逻辑图', 'Logic diagram'),
+      },
+        h('div', { className: 'pond-agent-diagram-title' },
+          h(Icon, { name: 'spark', size: 13 }),
+          diagram.title || T(locale, '逻辑图', 'Logic diagram')),
+        isFunnel
+          ? h('div', { className: 'pond-agent-funnel-layout' }, funnel, steps.length ? renderSteps(true) : null)
+          : renderSteps(false));
+    }
+
+    function AgentPoints({ points }) {
+      const list = Array.isArray(points) ? points.filter((point) => (
+        typeof point === 'string' && point.trim()
+      )) : [];
+      if (!list.length) return null;
+      return h('ul', { className: 'pond-agent-points' }, list.map((point, index) => h('li', { key: index }, point)));
+    }
+
+    function AgentDataTable({ table }) {
+      if (!table || !Array.isArray(table.columns) || !Array.isArray(table.rows)
+        || !table.columns.length || !table.rows.length) return null;
+      return h('div', { className: 'pond-agent-table-wrap' },
+        table.title ? h('div', { className: 'pond-agent-table-title' }, table.title) : null,
+        h('div', { className: 'pond-agent-table-scroll' },
+          h('table', { className: 'pond-agent-table' },
+            h('thead', null, h('tr', null, table.columns.map((column, index) => h('th', { key: index }, String(column ?? ''))))),
+            h('tbody', null, table.rows.map((row, rowIndex) => h('tr', { key: rowIndex },
+              table.columns.map((_, columnIndex) => h('td', { key: columnIndex }, String(row?.[columnIndex] ?? '')))))))));
+    }
+
+    function AgentBarChart({ chart }) {
+      const items = Array.isArray(chart?.items) ? chart.items.filter((item) => (
+        item && typeof item.label === 'string' && Number.isFinite(Number(item.value))
+      )) : [];
+      if (!items.length) return null;
+      const max = Math.max(...items.map((item) => Number(item.value)), 0);
+      return h('div', { className: 'pond-agent-bars' },
+        chart.title ? h('div', { className: 'pond-agent-bars-title' }, chart.title) : null,
+        h('div', { className: 'pond-agent-bars-list' }, items.map((item, index) => {
+          const value = Number(item.value);
+          const width = max > 0 && value > 0
+            ? Math.max(2, Math.min(100, (value / max) * 100))
+            : 0;
+          return h('div', { key: index, className: 'pond-agent-bar-row' },
+            h('div', { className: 'pond-agent-bar-label', title: item.label }, item.label),
+            h('div', { className: 'pond-agent-bar-track' },
+              h('div', { className: 'pond-agent-bar-fill', style: { width: `${width}%` } })),
+            h('div', { className: 'pond-agent-bar-value' },
+              `${fmtNum(value, 2)}${chart.unit ? ` ${chart.unit}` : ''}`));
+        })));
+    }
+
+    function WorkbenchAgentComposer({ busy, locale, onSend }) {
       const [input, setInput] = useState('');
+      const [attachments, setAttachments] = useState([]);
+      const [attachMenuOpen, setAttachMenuOpen] = useState(false);
+      const [composerError, setComposerError] = useState('');
+      const [voiceState, setVoiceState] = useState('idle');
+      const [voiceSeconds, setVoiceSeconds] = useState(0);
+      const inputRef = useRef(null);
+      const imageInputRef = useRef(null);
+      const fileInputRef = useRef(null);
+      const composerRef = useRef(null);
+      const activeVoiceRef = useRef(null);
+      const voiceTimerRef = useRef(null);
+      const voiceAutoStopRef = useRef(null);
+      const voiceGenerationRef = useRef(0);
+      const attachmentSeqRef = useRef(0);
+      const mountedRef = useRef(true);
+
+      useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+          mountedRef.current = false;
+          voiceGenerationRef.current += 1;
+          if (voiceTimerRef.current) {
+            window.clearInterval(voiceTimerRef.current);
+            voiceTimerRef.current = null;
+          }
+          if (voiceAutoStopRef.current) {
+            window.clearTimeout(voiceAutoStopRef.current);
+            voiceAutoStopRef.current = null;
+          }
+          const active = activeVoiceRef.current;
+          activeVoiceRef.current = null;
+          if (active) {
+            active.stopped = true;
+            try {
+              if (active.recorder && active.recorder.state !== 'inactive') active.recorder.stop();
+            } catch { /* release best effort */ }
+            try {
+              active.stream.getTracks().forEach((track) => track.stop());
+            } catch { /* release best effort */ }
+          }
+        };
+      }, []);
+
+      useEffect(() => {
+        const node = inputRef.current;
+        if (!node) return;
+        node.style.height = 'auto';
+        node.style.height = `${Math.min(Math.max(node.scrollHeight || 0, 36), 132)}px`;
+      }, [input]);
+
+      useEffect(() => {
+        if (!attachMenuOpen) return undefined;
+        const closeOutside = (event) => {
+          if (composerRef.current && !composerRef.current.contains(event.target)) setAttachMenuOpen(false);
+        };
+        const closeEscape = (event) => {
+          if (event.key !== 'Escape') return;
+          event.stopPropagation();
+          setAttachMenuOpen(false);
+        };
+        document.addEventListener('pointerdown', closeOutside, true);
+        window.addEventListener('keydown', closeEscape, true);
+        return () => {
+          document.removeEventListener('pointerdown', closeOutside, true);
+          window.removeEventListener('keydown', closeEscape, true);
+        };
+      }, [attachMenuOpen]);
+
+      function clearVoiceTimers() {
+        if (voiceTimerRef.current) {
+          window.clearInterval(voiceTimerRef.current);
+          voiceTimerRef.current = null;
+        }
+        if (voiceAutoStopRef.current) {
+          window.clearTimeout(voiceAutoStopRef.current);
+          voiceAutoStopRef.current = null;
+        }
+      }
+
+      function voiceErrorMessage(error) {
+        if (error && error.name === 'NotAllowedError') {
+          return T(locale, '麦克风权限被拒绝，请在系统设置中允许访问', 'Microphone access was denied');
+        }
+        if (error && (error.name === 'NotFoundError' || error.name === 'OverconstrainedError')) {
+          return T(locale, '没有找到可用的麦克风', 'No microphone was found');
+        }
+        if (error && error.name === 'NotReadableError') {
+          return T(locale, '麦克风正被其他应用占用', 'The microphone is in use by another app');
+        }
+        if (error && error.message === 'voice-recorder-error') {
+          return T(locale, '录音失败，请重试', 'Recording failed; try again');
+        }
+        if (error && error.message === 'voice-empty') {
+          return T(locale, '没有录到声音', 'No audio was recorded');
+        }
+        if (error && error.message === 'voice-empty-text') {
+          return T(locale, '没有识别到文字', 'No speech was recognized');
+        }
+        return error && error.message
+          ? error.message
+          : T(locale, '语音输入失败', 'Voice input failed');
+      }
+
+      async function addFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        setAttachMenuOpen(false);
+        setComposerError('');
+        let next = [...attachments];
+        let totalBytes = next.reduce((sum, item) => sum + (Number(item.size) || 0), 0);
+        let error = '';
+        for (const file of files) {
+          if (next.length >= MAX_AGENT_ATTACHMENTS) {
+            error = T(locale, `最多可添加 ${MAX_AGENT_ATTACHMENTS} 个附件`, `Up to ${MAX_AGENT_ATTACHMENTS} attachments are allowed`);
+            break;
+          }
+          if (file.size > MAX_AGENT_ATTACHMENT_ITEM_BYTES) {
+            error = T(locale, '单个附件不能超过 20 MB', 'An attachment cannot exceed 20 MB');
+            continue;
+          }
+          if (totalBytes + file.size > MAX_AGENT_ATTACHMENT_BYTES) {
+            error = T(locale, '附件总大小不能超过 24 MB', 'Attachments cannot exceed 24 MB in total');
+            continue;
+          }
+          try {
+            const imageMime = agentImageMimeForFile(file);
+            const kind = imageMime ? 'image' : 'file';
+            const mimeType = imageMime || String(file.type || '').trim().toLowerCase() || 'application/octet-stream';
+            const base64 = arrayBufferToBase64(await file.arrayBuffer());
+            attachmentSeqRef.current += 1;
+            next = [...next, {
+              id: `agent-attachment-${Date.now()}-${attachmentSeqRef.current}`,
+              kind,
+              name: file.name || (kind === 'image' ? 'image' : 'attachment'),
+              mimeType,
+              size: file.size,
+              dataBase64: base64,
+              preview: kind === 'image' ? `data:${mimeType};base64,${base64}` : null,
+            }];
+            totalBytes += file.size;
+          } catch {
+            error = T(locale, '读取附件失败', 'Could not read an attachment');
+          }
+        }
+        if (!mountedRef.current) return;
+        setAttachments(next);
+        if (error) setComposerError(error);
+      }
+
+      function removeAttachment(id) {
+        setAttachments((previous) => previous.filter((item) => item.id !== id));
+      }
+
+      function handleFileInputChange(event) {
+        const files = Array.from(event.target.files || []);
+        event.target.value = '';
+        if (files.length) void addFiles(files);
+      }
+
+      function submit() {
+        const text = String(input || '').trim();
+        if (busy || voiceState !== 'idle' || (!text && !attachments.length)) return;
+        const payloadAttachments = attachments.map((item) => ({
+          kind: item.kind,
+          name: item.name,
+          mimeType: item.mimeType,
+          size: item.size,
+          dataBase64: item.dataBase64,
+        }));
+        setInput('');
+        setAttachments([]);
+        setAttachMenuOpen(false);
+        setComposerError('');
+        onSend(text, payloadAttachments);
+      }
+
+      async function finishVoice(active = activeVoiceRef.current) {
+        if (!active || active.stopped) return;
+        const run = active.run;
+        active.stopped = true;
+        clearVoiceTimers();
+        if (mountedRef.current) setVoiceState('transcribing');
+        try {
+          await new Promise((resolve, reject) => {
+            if (active.recorder.state === 'inactive') {
+              resolve();
+              return;
+            }
+            active.recorder.onerror = () => reject(new Error('voice-recorder-error'));
+            active.recorder.onstop = () => resolve();
+            active.recorder.stop();
+          });
+          try {
+            active.stream.getTracks().forEach((track) => track.stop());
+          } catch { /* release best effort */ }
+          const blob = new Blob(active.chunks, { type: active.recorder.mimeType || 'audio/webm' });
+          if (!blob.size) throw new Error('voice-empty');
+          const { base64 } = await recordedBlobToWavBase64(blob, MAX_VOICE_SECONDS);
+          if (!mountedRef.current || run !== voiceGenerationRef.current) return;
+          const data = await api('transcribe_audio', { audioBase64: base64 }, locale);
+          const text = String(data?.text || '').trim();
+          if (!text) throw new Error('voice-empty-text');
+          if (!mountedRef.current || run !== voiceGenerationRef.current) return;
+          setInput((previous) => {
+            const current = String(previous || '');
+            return current ? `${current}${/\s$/u.test(current) ? '' : ' '}${text}` : text;
+          });
+          setVoiceState('idle');
+          setVoiceSeconds(0);
+          setComposerError('');
+          window.requestAnimationFrame(() => {
+            if (inputRef.current && typeof inputRef.current.focus === 'function') inputRef.current.focus();
+          });
+        } catch (error) {
+          if (mountedRef.current && run === voiceGenerationRef.current) {
+            setVoiceState('idle');
+            setVoiceSeconds(0);
+            setComposerError(voiceErrorMessage(error));
+          }
+        } finally {
+          try {
+            active.stream.getTracks().forEach((track) => track.stop());
+          } catch { /* release best effort */ }
+          if (activeVoiceRef.current === active) activeVoiceRef.current = null;
+        }
+      }
+
+      async function startVoice() {
+        if (busy || voiceState !== 'idle') return;
+        setComposerError('');
+        setAttachMenuOpen(false);
+        const mediaDevices = navigator.mediaDevices;
+        if (!mediaDevices || typeof mediaDevices.getUserMedia !== 'function' || typeof MediaRecorder === 'undefined') {
+          setComposerError(T(locale, '当前环境不支持麦克风录音', 'Voice recording is unavailable here'));
+          return;
+        }
+        const run = voiceGenerationRef.current + 1;
+        voiceGenerationRef.current = run;
+        setVoiceState('preparing');
+        const setupStartedAt = Date.now();
+        try {
+          while (mountedRef.current && run === voiceGenerationRef.current) {
+            const status = await api('speech_ready', {}, locale);
+            if (!mountedRef.current || run !== voiceGenerationRef.current) return;
+            if (status?.ready) break;
+            if (status?.phase === 'failed' || status?.phase === 'unavailable') {
+              setVoiceState('idle');
+              setComposerError(status.message || T(locale, '语音识别服务尚未准备好，请先在 DSH 语音输入设置中完成配置', 'Speech recognition is not ready; configure it in DSH first'));
+              return;
+            }
+            if (Date.now() - setupStartedAt > 10 * 60 * 1000) {
+              setVoiceState('idle');
+              setComposerError(T(locale, '语音识别准备超时，请稍后重试', 'Speech setup timed out; try again later'));
+              return;
+            }
+            await new Promise((resolve) => {
+              window.setTimeout(resolve, 1500);
+            });
+          }
+        } catch (error) {
+          if (mountedRef.current && run === voiceGenerationRef.current) {
+            setVoiceState('idle');
+            setComposerError(error && error.message ? error.message : T(locale, '语音识别服务不可用', 'Speech recognition is unavailable'));
+          }
+          return;
+        }
+        if (!mountedRef.current || run !== voiceGenerationRef.current) return;
+        setVoiceState('requesting');
+        let stream;
+        try {
+          stream = await mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true },
+            video: false,
+          });
+        } catch (error) {
+          if (mountedRef.current && run === voiceGenerationRef.current) {
+            setVoiceState('idle');
+            setComposerError(voiceErrorMessage(error));
+          }
+          return;
+        }
+        if (!mountedRef.current || run !== voiceGenerationRef.current) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        let active = null;
+        try {
+          const recorder = new MediaRecorder(stream);
+          const chunks = [];
+          recorder.ondataavailable = (event) => {
+            if (event.data && event.data.size > 0) chunks.push(event.data);
+          };
+          active = { stream, recorder, chunks, startedAt: Date.now(), stopped: false, run };
+          activeVoiceRef.current = active;
+          recorder.start();
+          setVoiceState('recording');
+          setVoiceSeconds(0);
+          clearVoiceTimers();
+          voiceTimerRef.current = window.setInterval(() => {
+            if (mountedRef.current && run === voiceGenerationRef.current) {
+              setVoiceSeconds(Math.min(MAX_VOICE_SECONDS, (Date.now() - active.startedAt) / 1000));
+            }
+          }, 250);
+          voiceAutoStopRef.current = window.setTimeout(() => {
+            void finishVoice(active);
+          }, MAX_VOICE_SECONDS * 1000);
+        } catch (error) {
+          if (active) {
+            active.stopped = true;
+            try {
+              if (active.recorder && active.recorder.state !== 'inactive') active.recorder.stop();
+            } catch { /* release best effort */ }
+          }
+          stream.getTracks().forEach((track) => track.stop());
+          if (activeVoiceRef.current === active) activeVoiceRef.current = null;
+          if (mountedRef.current && run === voiceGenerationRef.current) {
+            setVoiceState('idle');
+            setComposerError(voiceErrorMessage(error));
+          }
+        }
+      }
+
+      function cancelVoice() {
+        voiceGenerationRef.current += 1;
+        clearVoiceTimers();
+        const active = activeVoiceRef.current;
+        activeVoiceRef.current = null;
+        if (active) {
+          active.stopped = true;
+          try {
+            if (active.recorder && active.recorder.state !== 'inactive') active.recorder.stop();
+          } catch { /* release best effort */ }
+          try {
+            active.stream.getTracks().forEach((track) => track.stop());
+          } catch { /* release best effort */ }
+        }
+        setVoiceState('idle');
+        setVoiceSeconds(0);
+        setComposerError('');
+      }
+
+      const canSend = !busy && voiceState === 'idle' && (Boolean(String(input || '').trim()) || attachments.length > 0);
+      const attachDisabled = busy || voiceState !== 'idle';
+      const micDisabled = busy || (voiceState !== 'idle' && voiceState !== 'recording');
+
+      return h('div', { className: 'pond-agent-composer', ref: composerRef },
+        attachments.length
+          ? h('div', { className: 'pond-agent-attachments' },
+            attachments.map((item) => h('div', { key: item.id, className: 'pond-agent-attachment-chip' },
+              h('span', { className: 'pond-agent-attachment-thumb' },
+                item.kind === 'image' && item.preview
+                  ? h('img', { src: item.preview, alt: '' })
+                  : h(Icon, { name: 'document', size: 18 })),
+              h('span', { className: 'pond-agent-attachment-name', title: item.name }, item.name),
+              h('button', {
+                type: 'button',
+                className: 'pond-agent-attachment-remove',
+                'aria-label': T(locale, `移除 ${item.name}`, `Remove ${item.name}`),
+                title: T(locale, '移除附件', 'Remove attachment'),
+                onClick: () => removeAttachment(item.id),
+              }, h(Icon, { name: 'close', size: 12 })))))
+          : null,
+        attachMenuOpen
+          ? h('div', { className: 'pond-agent-attach-menu', role: 'menu' },
+            h('button', {
+              type: 'button', role: 'menuitem', className: 'pond-agent-attach-option',
+              onClick: () => {
+                setAttachMenuOpen(false);
+                imageInputRef.current?.click();
+              },
+            }, h(Icon, { name: 'image', size: 17 }), T(locale, '图片', 'Photos')),
+            h('button', {
+              type: 'button', role: 'menuitem', className: 'pond-agent-attach-option',
+              onClick: () => {
+                setAttachMenuOpen(false);
+                fileInputRef.current?.click();
+              },
+            }, h(Icon, { name: 'document', size: 17 }), T(locale, '文件', 'Files')))
+          : null,
+        composerError
+          ? h('div', { className: 'pond-agent-composer-error', role: 'alert' }, composerError)
+          : null,
+        voiceState !== 'idle'
+          ? h('div', { className: 'pond-agent-voice-status', 'data-state': voiceState, role: 'status' },
+            h('span', { className: 'pond-agent-voice-indicator', 'aria-hidden': 'true' }),
+            h('span', { className: 'pond-agent-voice-label' },
+              voiceState === 'preparing'
+                ? T(locale, '正在准备语音模型…', 'Preparing speech model…')
+                : voiceState === 'requesting'
+                  ? T(locale, '正在请求麦克风权限…', 'Requesting microphone…')
+                  : voiceState === 'recording'
+                    ? T(locale, `正在录音 ${formatVoiceClock(voiceSeconds)}`, `Recording ${formatVoiceClock(voiceSeconds)}`)
+                    : T(locale, '正在识别…', 'Transcribing…')),
+            h('button', {
+              type: 'button',
+              className: 'pond-agent-voice-cancel',
+              onClick: voiceState === 'recording' ? () => { void finishVoice(); } : cancelVoice,
+            }, voiceState === 'recording' ? T(locale, '完成', 'Finish') : T(locale, '取消', 'Cancel')))
+          : null,
+        h('div', { className: 'pond-agent-compose-row' },
+          h('button', {
+            type: 'button',
+            className: 'pond-agent-icon-btn',
+            'data-open': attachMenuOpen ? 'true' : 'false',
+            disabled: attachDisabled,
+            'aria-haspopup': 'menu',
+            'aria-expanded': attachMenuOpen,
+            'aria-label': T(locale, '添加图片或文件', 'Add photos or files'),
+            title: T(locale, '添加图片或文件', 'Add photos or files'),
+            onClick: () => setAttachMenuOpen((open) => !open),
+          }, h(Icon, { name: 'plus', size: 20 })),
+          h('textarea', {
+            ref: inputRef,
+            className: 'pond-textarea pond-agent-input',
+            rows: 1,
+            value: input,
+            disabled: busy,
+            placeholder: T(locale, '输入消息…', 'Message…'),
+            'aria-label': T(locale, '给 AI 助手的指令', 'AI assistant message'),
+            'data-autofocus': true,
+            onFocus: () => setAttachMenuOpen(false),
+            onPaste: (event) => {
+              const files = Array.from(event.clipboardData?.files || []);
+              if (!files.length) return;
+              event.preventDefault();
+              void addFiles(files);
+            },
+            onChange: (event) => setInput(event.target.value),
+            onKeyDown: (event) => {
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent?.isComposing) {
+                event.preventDefault();
+                submit();
+              }
+            },
+          }),
+          h('button', {
+            type: 'button',
+            className: 'pond-agent-icon-btn',
+            'data-recording': voiceState === 'recording' ? 'true' : 'false',
+            disabled: micDisabled,
+            'aria-label': voiceState === 'recording'
+              ? T(locale, '停止录音并识别', 'Stop and transcribe')
+              : T(locale, '语音输入', 'Voice input'),
+            title: voiceState === 'recording'
+              ? T(locale, '停止录音并识别', 'Stop and transcribe')
+              : T(locale, '语音输入', 'Voice input'),
+            onClick: () => {
+              if (voiceState === 'recording') void finishVoice();
+              else void startVoice();
+            },
+          }, h(Icon, { name: voiceState === 'recording' ? 'stop' : 'mic', size: 18 })),
+          h('button', {
+            type: 'button',
+            className: 'pond-agent-send-btn',
+            disabled: !canSend,
+            'aria-label': T(locale, '发送', 'Send'),
+            title: T(locale, '发送', 'Send'),
+            onClick: submit,
+          }, h(Icon, { name: 'arrow-up', size: 18 }))),
+        h('input', {
+          ref: imageInputRef,
+          type: 'file',
+          accept: 'image/png,image/jpeg,image/webp,image/gif',
+          multiple: true,
+          style: { display: 'none' },
+          onChange: handleFileInputChange,
+        }),
+        h('input', {
+          ref: fileInputRef,
+          type: 'file',
+          multiple: true,
+          style: { display: 'none' },
+          onChange: handleFileInputChange,
+        }));
+    }
+
+    function AgentDocumentViewer({ viewer, farmId, locale, onClose }) {
+      const [state, setState] = useState({ status: 'loading', payload: null, error: '' });
+      const [pdfUrl, setPdfUrl] = useState('');
+      const [downloading, setDownloading] = useState(false);
+      const [downloadError, setDownloadError] = useState('');
+      const closeRef = useRef(null);
+      const closeHandlerRef = useRef(onClose);
+      closeHandlerRef.current = onClose;
+
+      useEffect(() => {
+        if (!viewer) return undefined;
+        let cancelled = false;
+        setState({ status: 'loading', payload: null, error: '' });
+        setDownloadError('');
+        (async () => {
+          try {
+            let payload;
+            if (viewer.source === 'document') {
+              const data = await api('render_markdown', {
+                text: String(viewer.document?.content || ''),
+              }, locale);
+              payload = {
+                kind: 'markdown',
+                name: viewer.title || viewer.document?.title || T(locale, '文档', 'Document'),
+                html: String(data?.html || ''),
+                truncated: data?.truncated === true,
+              };
+            } else {
+              payload = await api('open_chat_attachment', {
+                farmId,
+                attachmentId: viewer.attachmentId,
+              }, locale);
+            }
+            if (!cancelled) setState({ status: 'ready', payload, error: '' });
+          } catch (error) {
+            if (!cancelled) {
+              setState({
+                status: 'error',
+                payload: null,
+                error: error && error.message ? error.message : T(locale, '打开文档失败', 'Could not open the document'),
+              });
+            }
+          }
+        })();
+        return () => { cancelled = true; };
+      }, [viewer, farmId, locale]);
+
+      useEffect(() => {
+        if (!state.payload || state.payload.kind !== 'pdf' || !state.payload.base64) {
+          setPdfUrl('');
+          return undefined;
+        }
+        const url = URL.createObjectURL(base64ToBlob(state.payload.base64, 'application/pdf'));
+        setPdfUrl(url);
+        return () => URL.revokeObjectURL(url);
+      }, [state.payload]);
+
+      useEffect(() => {
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') return;
+          event.preventDefault();
+          event.stopPropagation();
+          closeHandlerRef.current?.();
+        };
+        window.addEventListener('keydown', onKeyDown, true);
+        if (closeRef.current && typeof closeRef.current.focus === 'function') closeRef.current.focus();
+        return () => window.removeEventListener('keydown', onKeyDown, true);
+      }, []);
+
+      const payload = state.payload;
+      const title = viewer?.title || payload?.name || T(locale, '文档查看', 'Document viewer');
+
+      async function downloadViewerFile() {
+        setDownloadError('');
+        if (viewer?.source === 'document') {
+          if (!viewer.document || typeof viewer.document.content !== 'string') return;
+          const downloadName = viewer.title || viewer.document.title || T(locale, '文档', 'Document');
+          downloadText(`${safeFileName(downloadName)}.md`, viewer.document.content, 'text/markdown;charset=utf-8');
+          return;
+        }
+        if (!viewer?.attachmentId) return;
+        setDownloading(true);
+        try {
+          const data = await api('open_chat_attachment', {
+            farmId,
+            attachmentId: viewer.attachmentId,
+            download: true,
+          }, locale);
+          downloadBase64(
+            safeFileName(data?.name || title || 'attachment'),
+            data?.base64 || '',
+            data?.mimeType,
+          );
+        } catch (error) {
+          setDownloadError(error && error.message ? error.message : T(locale, '下载失败', 'Download failed'));
+        } finally {
+          setDownloading(false);
+        }
+      }
+
+      let meta = '';
+      if (viewer?.source === 'document') {
+        meta = T(locale, 'AI 生成 · Markdown 文档', 'AI-generated · Markdown');
+      } else if (state.status === 'loading') {
+        meta = T(locale, '正在打开…', 'Opening…');
+      } else if (payload) {
+        if (payload.kind === 'markdown') meta = T(locale, 'Markdown 文档', 'Markdown document');
+        else if (payload.kind === 'text') meta = T(locale, '文本预览', 'Text preview');
+        else if (payload.kind === 'image') meta = T(locale, '图片', 'Image');
+        else if (payload.kind === 'pdf') meta = payload.converted ? T(locale, '已转换为 PDF 预览', 'Converted to PDF') : 'PDF';
+        else if (payload.kind === 'images') meta = payload.converted ? T(locale, '已转换为页面预览', 'Converted page preview') : T(locale, '页面预览', 'Page preview');
+        else meta = T(locale, '文件', 'File');
+        if (Number.isFinite(payload.pageCount) && payload.pageCount > 0) meta += ` · ${payload.pageCount} ${T(locale, '页', 'pages')}`;
+        if (payload.truncated) meta += ` · ${T(locale, '仅显示部分内容', 'partial')}`;
+      }
+
+      let body;
+      if (state.status === 'loading') {
+        body = h('div', { className: 'pond-doc-viewer-status', role: 'status' }, T(locale, '正在打开文档…', 'Opening document…'));
+      } else if (state.status === 'error') {
+        body = h('div', { className: 'pond-doc-viewer-error', role: 'alert' }, state.error);
+      } else if (payload?.kind === 'markdown') {
+        body = h('div', { className: 'pond-md-viewer', dangerouslySetInnerHTML: { __html: payload.html || '' } });
+      } else if (payload?.kind === 'text') {
+        body = h('div', { className: 'pond-doc-viewer-text-wrap' },
+          payload.note ? h('div', { className: 'pond-doc-viewer-note' }, payload.note) : null,
+          h('pre', { className: 'pond-doc-text' }, payload.text || ''));
+      } else if (payload?.kind === 'image') {
+        body = h('div', { className: 'pond-doc-viewer-image-wrap' },
+          h('img', {
+            className: 'pond-doc-image',
+            src: `data:${payload.mimeType || 'image/png'};base64,${payload.base64 || ''}`,
+            alt: payload.name || title,
+          }));
+      } else if (payload?.kind === 'pdf') {
+        body = pdfUrl
+          ? h('iframe', { className: 'pond-doc-pdf', src: pdfUrl, title })
+          : h('div', { className: 'pond-doc-viewer-status', role: 'status' }, T(locale, '正在打开 PDF…', 'Opening PDF…'));
+      } else if (payload?.kind === 'images') {
+        body = h('div', { className: 'pond-doc-viewer-pages' },
+          payload.note ? h('div', { className: 'pond-doc-viewer-note' }, payload.note) : null,
+          h('div', { className: 'pond-doc-pages' },
+            (Array.isArray(payload.images) ? payload.images : []).map((image, index) => h('figure', {
+              key: index,
+              className: 'pond-doc-page',
+            },
+            h('img', {
+              src: `data:image/png;base64,${image.base64 || ''}`,
+              alt: image.label || T(locale, `第 ${index + 1} 页`, `Page ${index + 1}`),
+            }),
+            image.label ? h('figcaption', null, image.label) : null))));
+      } else if (payload) {
+        body = h('div', { className: 'pond-doc-viewer-empty' },
+          h('p', null, payload.note || T(locale, '当前格式暂不支持在线预览', 'This format cannot be previewed here')),
+          payload.base64
+            ? h(Button, {
+              variant: 'primary',
+              icon: 'download',
+              onClick: () => downloadBase64(safeFileName(payload.name || 'attachment'), payload.base64, payload.mimeType),
+            }, T(locale, '下载原文件', 'Download'))
+            : null);
+      }
+
+      return h(Portal, null,
+        h('div', {
+          className: 'pond-ui pond-doc-viewer-backdrop',
+          onMouseDown: (event) => {
+            if (event.target === event.currentTarget) closeHandlerRef.current?.();
+          },
+        },
+        h('div', {
+          className: 'pond-doc-viewer',
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-label': title,
+        },
+        h('div', { className: 'pond-doc-viewer-head' },
+          h('div', { className: 'pond-doc-viewer-title-wrap' },
+            h(Icon, { name: 'document', size: 18 }),
+            h('div', { className: 'pond-doc-viewer-copy' },
+              h('h2', { className: 'pond-doc-viewer-name' }, title),
+              h('span', { className: 'pond-doc-viewer-meta' }, meta))),
+          h('div', { className: 'pond-doc-viewer-actions' },
+            h(Button, {
+              size: 'sm',
+              variant: 'ghost',
+              icon: 'download',
+              disabled: downloading,
+              onClick: downloadViewerFile,
+            }, downloading ? T(locale, '下载中…', 'Downloading…') : T(locale, '下载', 'Download')),
+            h('button', {
+              ref: closeRef,
+              type: 'button',
+              className: 'pond-doc-viewer-close',
+              'aria-label': T(locale, '关闭', 'Close'),
+              onClick: () => closeHandlerRef.current?.(),
+            }, h(Icon, { name: 'close', size: 16 })))),
+        downloadError
+          ? h('div', { className: 'pond-doc-viewer-alert', role: 'alert' }, downloadError)
+          : null,
+        h('div', {
+          className: 'pond-doc-viewer-body',
+          'data-kind': payload?.kind || (state.status === 'error' ? 'error' : 'loading'),
+        }, body))));
+    }
+
+    function WorkbenchAgentModal({ workspace, analysis, locale, messages, busy, onSend, onClose }) {
       const logRef = useRef(null);
       const visibleMessages = pruneAgentMessages(messages);
       const welcomeText = T(locale,
-        '可以问我塘口数据、水质和投喂情况。比如：4号塘氨氮偏高，结合最近投喂和水质分析原因，并整理成报告文档。也可以直接让我记录投喂或查看投料趋势图。',
-        'Ask me about pond data, water quality and feeding. For example: "Pond 4 ammonia is high; analyze the recent feeding and water records and compile a report document." You can also ask me to record feeding or show the feed trend.');
+        '可以分析数据、整理报告或记录投喂；会用简短要点、表格和逻辑图回答。',
+        'I can analyze data, compile reports or record feeding with short points, tables and logic diagrams.');
+      const [viewer, setViewer] = useState(null);
 
       useEffect(() => {
         const node = logRef.current;
         if (node) node.scrollTop = node.scrollHeight;
       }, [messages, busy]);
-
-      function submit() {
-        const text = String(input || '').trim();
-        if (!text || busy) return;
-        setInput('');
-        onSend(text);
-      }
 
       function downloadDocument(document) {
         if (!document || typeof document.content !== 'string') return;
@@ -2800,18 +4562,72 @@ function cultureModeLabel(locale, mode) {
         downloadText(`${safeFileName(title)}.md`, document.content, 'text/markdown;charset=utf-8');
       }
 
+      function openDocumentViewer(document) {
+        if (!document) return;
+        setViewer({
+          source: 'document',
+          title: document.title || T(locale, '分析文档', 'Analysis document'),
+          document,
+        });
+      }
+
+      function openAttachmentViewer(attachment) {
+        if (!attachment || !attachment.attachmentId) return;
+        setViewer({
+          source: 'attachment',
+          title: attachment.name || T(locale, '附件', 'Attachment'),
+          attachmentId: attachment.attachmentId,
+        });
+      }
+
       const renderedMessages = visibleMessages.map((message) => {
         const details = message.role === 'assistant' && message.tone !== 'error'
           ? agentActionDetails(locale, message.actions)
           : [];
+        const rich = message.role === 'assistant' && Boolean(
+          message.diagram || message.table || message.bars || message.chart || message.document,
+        );
         return h('div', {
           key: message.id,
           className: 'pond-agent-msg',
           'data-role': message.role,
           'data-tone': message.tone || undefined,
         },
-        h('div', { className: 'pond-agent-bubble' },
-          h('div', { className: 'pond-agent-msg-text' }, message.text || ''),
+        h('div', { className: `pond-agent-bubble${rich ? ' pond-agent-bubble-rich' : ''}` },
+          h(AgentMessageText, {
+            text: message.text,
+            locale,
+            collapsible: message.role === 'assistant' && message.tone !== 'error',
+          }),
+          h(AgentPoints, { points: message.points }),
+          message.diagram
+            ? h(AgentLogicDiagram, { diagram: message.diagram, locale })
+            : null,
+          h(AgentDataTable, { table: message.table }),
+          h(AgentBarChart, { chart: message.bars }),
+          Array.isArray(message.attachments) && message.attachments.length
+            ? h('div', { className: 'pond-agent-msg-attachments' },
+              message.attachments.map((attachment, index) => {
+                const canOpen = Boolean(attachment?.attachmentId);
+                return h('button', {
+                  key: `${attachment?.name || 'attachment'}-${index}`,
+                  type: 'button',
+                  className: 'pond-agent-msg-attachment',
+                  title: canOpen
+                    ? T(locale, '点击打开查看', 'Open')
+                    : T(locale, '该旧附件不支持打开', 'This older attachment cannot be opened'),
+                  disabled: !canOpen,
+                  'data-clickable': canOpen ? 'true' : undefined,
+                  onClick: canOpen ? () => openAttachmentViewer(attachment) : undefined,
+                },
+                h(Icon, { name: attachment?.kind === 'image' ? 'image' : 'document', size: 13 }),
+                h('span', { className: 'pond-agent-attachment-name' },
+                  attachment?.name || (attachment?.kind === 'image'
+                    ? T(locale, '图片', 'Image')
+                    : T(locale, '文件', 'File'))),
+                canOpen ? h(Icon, { name: 'eye', size: 12 }) : null);
+              }))
+            : null,
           details.length
             ? h('div', { className: 'pond-agent-details' },
               details.map((line, index) => h('div', { key: index }, line)))
@@ -2824,13 +4640,15 @@ function cultureModeLabel(locale, mode) {
                   h('div', { className: 'pond-agent-doc-copy' },
                     h('p', { className: 'pond-agent-doc-title' }, message.document.title || T(locale, '分析文档', 'Analysis document')),
                     h('span', { className: 'pond-agent-doc-meta' }, T(locale, 'AI 生成 · Markdown 文档', 'AI-generated · Markdown document')))),
-                h(Button, {
-                  size: 'sm', variant: 'primary', icon: 'download',
-                  onClick: () => downloadDocument(message.document),
-                }, T(locale, '下载文档', 'Download'))),
-              h('details', { className: 'pond-agent-doc-preview' },
-                h('summary', null, T(locale, '预览文档', 'Preview document')),
-                h('pre', { className: 'pond-agent-doc-content' }, message.document.content || '')))
+                h('div', { className: 'pond-agent-doc-actions' },
+                  h(Button, {
+                    size: 'sm', variant: 'ghost', icon: 'eye',
+                    onClick: () => openDocumentViewer(message.document),
+                  }, T(locale, '打开查看', 'Open')),
+                  h(Button, {
+                    size: 'sm', variant: 'primary', icon: 'download',
+                    onClick: () => downloadDocument(message.document),
+                  }, T(locale, '下载', 'Download')))))
             : null,
           message.chart ? h(AgentFeedTrendChart, {
             workspace,
@@ -2864,28 +4682,13 @@ function cultureModeLabel(locale, mode) {
               h('span', { className: 'pond-agent-typing-dot' }),
               h('span', null, T(locale, '正在分析工作台…', 'Analyzing the workbench…'))))
           : null),
-        h('div', { className: 'pond-agent-composer' },
-          h('textarea', {
-            className: 'pond-textarea pond-agent-input',
-            rows: 2,
-            value: input,
-            disabled: busy,
-            placeholder: T(locale, '问数据、分析问题、录入投喂，或让我整理成文档', 'Ask about data, analyze an issue, record feeding, or ask for a document'),
-            'aria-label': T(locale, '给 AI 助手的指令', 'AI assistant message'),
-            'data-autofocus': true,
-            onChange: (event) => setInput(event.target.value),
-            onKeyDown: (event) => {
-              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent?.isComposing) {
-                event.preventDefault();
-                submit();
-              }
-            },
-          }),
-          h(Button, {
-            variant: 'primary',
-            disabled: busy || !String(input || '').trim(),
-            onClick: submit,
-          }, busy ? T(locale, '处理中…', 'Working…') : T(locale, '发送', 'Send')))));
+        h(WorkbenchAgentComposer, { busy, locale, onSend })),
+      viewer ? h(AgentDocumentViewer, {
+        viewer,
+        farmId: workspace.id,
+        locale,
+        onClose: () => setViewer(null),
+      }) : null);
     }
 
     function Toast({ toast, onClose }) {
@@ -2916,6 +4719,8 @@ function cultureModeLabel(locale, mode) {
       const [tab, setTab] = useState('overview');
       const [feedSeed, setFeedSeed] = useState(null);
       const [waterSeed, setWaterSeed] = useState(null);
+      const [waterRiskSeed, setWaterRiskSeed] = useState(false);
+      const [pondFocusSeed, setPondFocusSeed] = useState(null);
       const [pondForm, setPondForm] = useState(null);
       const [agentOpen, setAgentOpen] = useState(false);
       const [agentMessages, setAgentMessages] = useState([]);
@@ -3088,22 +4893,40 @@ function cultureModeLabel(locale, mode) {
         }
       }, []);
 
-      async function sendAgentMessage(text) {
+      async function sendAgentMessage(text, attachments = []) {
         const message = String(text || '').trim();
-        if (!message || agentBusyRef.current) return;
+        const files = Array.isArray(attachments) ? attachments : [];
+        if ((!message && !files.length) || agentBusyRef.current) return;
         const nowMs = Date.now();
         agentMessageSeq.current += 1;
+        const attachmentSummaries = files.map((item) => ({
+          kind: item.kind,
+          name: item.name,
+          mimeType: item.mimeType,
+          bytes: Number(item.size) || 0,
+        }));
         const userMessage = {
           id: `agent-${nowMs}-${agentMessageSeq.current}`,
           role: 'user',
           text: message,
           createdAt: nowMs,
+          ...(attachmentSummaries.length ? { attachments: attachmentSummaries } : {}),
         };
         setAgentMessages((previous) => [...pruneAgentMessages(previous), userMessage]);
         agentBusyRef.current = true;
         setAgentBusy(true);
         try {
-          const data = await api('agent_chat', { farmId, message }, locale);
+          const payloadAttachments = files.map((item) => ({
+            kind: item.kind,
+            name: item.name,
+            mimeType: item.mimeType,
+            dataBase64: item.dataBase64,
+          }));
+          const data = await api('agent_chat', {
+            farmId,
+            message,
+            attachments: payloadAttachments,
+          }, locale);
           if (data && data.workspace && data.analysis) applyData(data);
           if (Array.isArray(data?.history) && data.history.length) {
             setAgentMessages(pruneAgentMessages(data.history));
@@ -3116,6 +4939,10 @@ function cultureModeLabel(locale, mode) {
               actions: Array.isArray(data?.actions) ? data.actions : [],
               chart: data?.chart || null,
               document: data?.document || null,
+              diagram: data?.diagram || null,
+              points: Array.isArray(data?.points) ? data.points : [],
+              table: data?.table || null,
+              bars: data?.bars || null,
               createdAt: Date.now(),
             }]);
           }
@@ -3138,17 +4965,22 @@ function cultureModeLabel(locale, mode) {
       function selectTab(next) {
         setFeedSeed(null);
         setWaterSeed(null);
+        setWaterRiskSeed(false);
+        setPondFocusSeed(null);
         setTab(next);
       }
 
       function navigate(next, options = {}) {
-        if (options && options.pondId) {
-          if (next === 'feed') setFeedSeed(options.pondId);
-          if (next === 'water') setWaterSeed(options.pondId);
+        const pondId = options && options.pondId ? options.pondId : null;
+        if (next === 'feed') setFeedSeed(pondId);
+        if (next === 'water') {
+          setWaterSeed(pondId);
+          setWaterRiskSeed(Boolean(options && options.riskOnly));
         } else {
-          if (next === 'feed') setFeedSeed(null);
-          if (next === 'water') setWaterSeed(null);
+          setWaterRiskSeed(false);
         }
+        if (next === 'ponds') setPondFocusSeed(pondId);
+        else setPondFocusSeed(null);
         setTab(next);
       }
 
@@ -3260,15 +5092,17 @@ function cultureModeLabel(locale, mode) {
             key: `feed-${feedSeed || 'all'}`, workspace, analysis, farmId, locale, notify, onChanged: applyData, askConfirm: setConfirmRequest, initialPondId: feedSeed, navigate, onAddPond: () => setPondForm({}),
           }) : null,
           tab === 'water' ? h(WaterTab, {
-            key: `water-${waterSeed || 'all'}`, workspace, analysis, farmId, locale, notify, onChanged: applyData, askConfirm: setConfirmRequest, initialPondId: waterSeed, navigate, onAddPond: () => setPondForm({}),
+            key: `water-${waterSeed || 'all'}-${waterRiskSeed ? 'risk' : 'all'}`, workspace, analysis, farmId, locale, notify, onChanged: applyData, askConfirm: setConfirmRequest, initialPondId: waterSeed, initialRiskOnly: waterRiskSeed, navigate, onAddPond: () => setPondForm({}),
           }) : null,
           tab === 'ponds' ? h(PondsTab, {
+            key: `ponds-${pondFocusSeed || 'all'}`,
             workspace, analysis, farmId, locale, notify, onChanged: applyData, askConfirm: setConfirmRequest,
+            initialPondId: pondFocusSeed,
             onAddPond: () => setPondForm({}),
             onEditPond: (pond) => setPondForm(pond),
           }) : null,
           tab === 'import' ? h(ImportTab, { workspace, analysis, farmId, locale, notify, onChanged: applyData, askConfirm: setConfirmRequest }) : null)),
-        showInsightDock ? h(InsightsDock, { insights: analysis.insights || [], locale, farmId }) : null,
+        showInsightDock ? h(InsightsDock, { insights: analysis.insights || [], locale, farmId, navigate }) : null,
         h('button', {
           ref: fabRef,
           type: 'button',
@@ -3382,8 +5216,6 @@ function cultureModeLabel(locale, mode) {
 
     function FarmCard({ farm, locale, onOpen, onEdit, onDelete }) {
       const summary = farm.summary || {};
-      const source = farm.source || {};
-      const hasData = (summary.pondCount || 0) > 0 || (summary.totalFeedRecords || 0) > 0 || (summary.waterSampleCount || 0) > 0;
       const meta = (label, value) => h('div', null,
         h('div', { className: 'pond-farm-kpi-label' }, label),
         h('div', { className: 'pond-farm-kpi-value' }, value));
@@ -3398,30 +5230,45 @@ function cultureModeLabel(locale, mode) {
       h('div', { className: 'pond-pond-head' },
         h('div', { style: { minWidth: 0 } },
           h('h3', { style: { margin: 0 } },
-            h('button', { type: 'button', className: 'pond-farm-name-button', onClick: (event) => { stop(event); open(); } }, farm.name)),
-          h('div', { className: 'pond-small pond-muted', style: { marginTop: 3 } }, farm.location || T(locale, '未填写位置', 'No location')),
-          farm.note ? h('div', { className: 'pond-farm-note', style: { marginTop: 4 } }, farm.note) : null),
+            h('button', { type: 'button', className: 'pond-farm-name-button', onClick: (event) => { stop(event); open(); } }, farm.name))),
         h('div', { className: 'pond-card-tools' },
           h(Button, { size: 'sm', variant: 'ghost', icon: 'edit', onClick: (event) => { stop(event); onEdit(farm); } }, T(locale, '编辑', 'Edit')),
           h(Button, { size: 'sm', variant: 'ghost', icon: 'trash', onClick: (event) => { stop(event); onDelete(farm); } }, T(locale, '删除', 'Delete')))),
       h('div', { className: 'pond-farm-meta' },
-        meta(T(locale, '塘口', 'Ponds'), T(locale, `${summary.pondCount || 0} 口`, `${summary.pondCount || 0} ponds`)),
-        meta(T(locale, '水面', 'Area'), T(locale, `${fmtNum(summary.totalAreaMu, 2)} 亩`, `${fmtNum(summary.totalAreaMu, 2)} mu`)),
-        meta(T(locale, '累计投喂', 'Total feed'), T(locale, `${fmtNum(summary.totalFeedJin, 1)} 斤`, `${fmtNum(summary.totalFeedJin, 1)} jin`)),
-        meta(T(locale, '水质样本', 'Water samples'), T(locale, `${summary.waterSampleCount || 0} 条`, `${summary.waterSampleCount || 0} samples`))),
-      farm.topInsight
-        ? h('div', { className: 'pond-farm-summary', 'data-tone': farm.topInsight.tone || 'info' },
-          h('span', { className: 'pond-severity', 'data-severity': farm.topInsight.severity }, farm.topInsight.severity),
-          h('span', { style: { minWidth: 0 } }, farm.topInsight.title))
-        : h('div', { className: 'pond-farm-summary' },
-          h('span', { style: { color: C.muted } }, hasData
-            ? T(locale, '当前没有触发风险洞察，进入工作台查看完整分析。', 'No risk findings triggered; open the workspace for the full analysis.')
-            : T(locale, '暂无塘口数据，进入后直接添加塘口或录入记录。', 'No pond data yet; open it to add ponds and enter records directly.'))),
-      h('div', { className: 'pond-farm-footer' },
-        h('span', { className: 'pond-farm-source' }, source.fileName
-          ? T(locale, `数据源：${source.fileName}`, `Source: ${source.fileName}`)
-          : hasData ? T(locale, '手工录入数据', 'Entered manually') : T(locale, '暂无数据', 'No data yet')),
+        meta(T(locale, '塘口数', 'Ponds'), T(locale, `${summary.pondCount || 0} 口`, `${summary.pondCount || 0} ponds`)),
+        meta(T(locale, '累计投喂量', 'Total feed'), T(locale, `${fmtNum(summary.totalFeedJin, 1)} 斤`, `${fmtNum(summary.totalFeedJin, 1)} jin`))),
+      h('div', { className: 'pond-farm-footer', style: { justifyContent: 'flex-end' } },
         h(Button, { variant: 'primary', size: 'sm', onClick: (event) => { stop(event); open(); } }, T(locale, '进入工作台', 'Open workspace'))));
+    }
+
+    function HomeFarmTrends({ farms, locale }) {
+      if (!Array.isArray(farms) || !farms.length) return null;
+      return h('section', { className: 'pond-card pond-farm-trends' },
+        h('div', { className: 'pond-card-head' },
+          h('div', null,
+            h('h2', { className: 'pond-card-title' }, T(locale, '各养殖场日投喂曲线', 'Daily feed by farm')))),
+        h('div', { className: 'pond-home-trend-grid' }, farms.map((farm, index) => {
+          const trend = farm.feedTrend || {};
+          const dates = Array.isArray(trend.dates) ? trend.dates : [];
+          const values = Array.isArray(trend.values) ? trend.values : [];
+          const title = T(locale, `${farm.name} · 日投喂曲线`, `${farm.name} · Daily feed`);
+          return h('article', { key: farm.id, className: 'pond-home-trend-card' },
+            h('div', { className: 'pond-home-trend-head' },
+              h('div', { className: 'pond-home-trend-name' }, farm.name)),
+            h(LineChart, {
+              dates,
+              series: [{
+                key: farm.id,
+                name: T(locale, '日投喂量', 'Daily feed'),
+                color: POND_COLORS[index % POND_COLORS.length],
+                values,
+              }],
+              locale,
+              yUnit: T(locale, '斤/天', 'jin/day'),
+              emptyText: T(locale, '该养殖场暂无投喂记录。', 'No feed records for this farm yet.'),
+              ariaLabel: title,
+            }));
+        })));
     }
 
     function HomePanel({ onOpenFarm }) {
@@ -3446,7 +5293,7 @@ function cultureModeLabel(locale, mode) {
         let cancelled = false;
         const refreshOnReturn = () => {
           if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-          api('list_farms', {}, locale)
+          api('list_farms', { includeTrends: true }, locale)
             .then((data) => {
               if (cancelled || !data) return;
               setState((previous) => (previous.status === 'ready'
@@ -3467,7 +5314,7 @@ function cultureModeLabel(locale, mode) {
       useEffect(() => {
         let cancelled = false;
         setState((previous) => ({ ...previous, status: 'loading', error: '' }));
-        api('list_farms', {}, locale)
+        api('list_farms', { includeTrends: true }, locale)
           .then((data) => {
             if (cancelled) return;
             setState({ status: 'ready', farms: data.farms || [], overview: data.overview || null, error: '' });
@@ -3529,22 +5376,14 @@ function cultureModeLabel(locale, mode) {
               h(KpiCard, {
                 label: T(locale, '养殖场', 'Farms'),
                 value: T(locale, `${overview.farmCount ?? farms.length} 个`, `${overview.farmCount ?? farms.length} farms`),
-                sub: T(locale, '点击养殖场卡片进入对应工作台', 'Open a farm card to enter its workspace'),
               }),
               h(KpiCard, {
-                label: T(locale, '塘口总数', 'Total ponds'),
+                label: T(locale, '塘口数', 'Ponds'),
                 value: T(locale, `${overview.pondCount ?? 0} 口`, `${overview.pondCount ?? 0}`),
-                sub: T(locale, '各养殖场塘口合计', 'Across all farms'),
               }),
               h(KpiCard, {
-                label: T(locale, '总水面', 'Total area'),
+                label: T(locale, '面积', 'Area'),
                 value: T(locale, `${fmtNum(overview.totalAreaMu, 2)} 亩`, `${fmtNum(overview.totalAreaMu, 2)} mu`),
-                sub: T(locale, '各养殖场面积合计', 'Across all farms'),
-              }),
-              h(KpiCard, {
-                label: T(locale, '累计投喂', 'Total feed'),
-                value: T(locale, `${fmtNum(overview.totalFeedJin, 1)} 斤`, `${fmtNum(overview.totalFeedJin, 1)} jin`),
-                sub: T(locale, `有效水样 ${overview.waterSampleCount ?? 0} 条 · 风险 ${overview.dangerWaterCount ?? 0} 条`, `${overview.waterSampleCount ?? 0} water samples · ${overview.dangerWaterCount ?? 0} risk`),
               })),
             h('section', { className: 'pond-card' },
               h('div', { className: 'pond-card-head' },
@@ -3570,7 +5409,8 @@ function cultureModeLabel(locale, mode) {
                   title: T(locale, '还没有养殖场', 'No farms yet'),
                   description: T(locale, '新增一个养殖场后即可进入其数据工作台，直接添加塘口并手工录入数据。', 'Add a farm to open its workspace and add ponds and records directly.'),
                   action: h(Button, { variant: 'primary', icon: 'plus', onClick: () => setFormFarm({}) }, T(locale, '新增养殖场', 'Add farm')),
-                })))),
+                })),
+            h(HomeFarmTrends, { farms, locale }))),
         toast ? h(Toast, { toast, onClose: () => setToast(null) }) : null,
         confirmRequest ? h(ConfirmDialog, { request: confirmRequest, onClose: () => setConfirmRequest(null) }) : null,
         formFarm ? h(FarmFormModal, {
