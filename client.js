@@ -460,6 +460,10 @@ function dateRangeList(start, end, maxDays = 400) {
 .pond-archive-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .pond-archive-meta-label { display: block; font-size: 11px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
 .pond-archive-meta strong { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pond-archive-stats { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 12px; color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 1.55; }
+.pond-archive-stat { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+.pond-archive-stat-label { color: var(--dsw-alias-label-secondary); }
+.pond-archive-stat strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 .pond-archive-enter { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 2px; color: var(--dsw-alias-brand-primary); font-size: 12px; font-weight: 600; }
 .pond-cycle-filters { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
 .pond-cycle-filters .pond-field { flex: 0 0 auto; min-width: 132px; }
@@ -485,16 +489,24 @@ function dateRangeList(start, end, maxDays = 400) {
 .pond-rhythm-axis { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; color: var(--dsw-alias-label-secondary); font-size: 11px; }
 .pond-rhythm-groups { display: flex; flex-direction: column; gap: 14px; }
 .pond-rhythm-group-title { margin: 0 0 8px; font-size: 12.5px; font-weight: 650; color: var(--dsw-alias-label-primary); }
-.pond-yield-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
-.pond-yield-summary > span { display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 60%, transparent); white-space: nowrap; }
-.pond-yield-summary-mode { color: var(--dsw-alias-label-primary); font-weight: 600; }
-.pond-yield-charts { margin-bottom: 12px; }
-.pond-yield-panel { min-width: 0; padding: 14px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 14px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 52%, transparent); }
-.pond-yield-panel-head { margin-bottom: 10px; }
-.pond-yield-panel-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pond-yield-summary { margin: -2px 0 10px; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.5; }
+.pond-yield-empty { padding: 2px 0 0; border-top: 1px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.6; }
+.pond-yield-charts { margin-bottom: 8px; }
+.pond-yield-charts-single { grid-template-columns: 1fr; }
+.pond-yield-panel { min-width: 0; padding: 12px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 52%, transparent); }
+.pond-yield-panel-head { margin-bottom: 8px; }
 .pond-yield-panel-title { margin: 0; font-size: 13.5px; font-weight: 650; }
 .pond-yield-panel-desc { margin: 4px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary); }
-.pond-yield-records { align-items: start; }
+.pond-yield-detail-list { margin-top: 2px; border-top: 1px solid var(--dsw-alias-border-l1); }
+.pond-yield-details { border-top: 1px solid var(--dsw-alias-border-l1); }
+.pond-yield-details:first-child { border-top: 0; }
+.pond-yield-details > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 2px; cursor: pointer; list-style: none; color: var(--dsw-alias-label-primary); font-size: 12.5px; font-weight: 600; }
+.pond-yield-details > summary::-webkit-details-marker { display: none; }
+.pond-yield-details > summary::after { content: '▾'; color: var(--dsw-alias-label-secondary); font-size: 11px; transition: transform .15s ease; }
+.pond-yield-details[open] > summary::after { transform: rotate(180deg); }
+.pond-yield-details > summary:hover { color: var(--dsw-alias-brand-primary); }
+.pond-yield-details > .pond-table-wrap { margin-top: 2px; }
+.pond-yield-details > .pond-pagination { margin-bottom: 8px; }
 .pond-pond-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .pond-pond-name { margin: 0; font-size: 16px; font-weight: 650; }
 .pond-farm-card { cursor: pointer; transition: border-color .12s ease, background .12s ease; text-align: left; }
@@ -2279,17 +2291,17 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
               archivedCount > 0
                 ? h(Badge, { tone: 'idle' }, T(locale, `历史 ${archivedCount} 造`, `${archivedCount} archived`))
                 : null),
-            h('div', { className: 'pond-archive-meta' },
-              h('div', null,
-                h('span', { className: 'pond-archive-meta-label' }, T(locale, '面积', 'Area')),
+            h('div', { className: 'pond-archive-stats' },
+              h('span', { className: 'pond-archive-stat' },
+                h('span', { className: 'pond-archive-stat-label' }, T(locale, '面积', 'Area')),
                 h('strong', null, pond.areaMu !== null && pond.areaMu !== undefined
                   ? T(locale, `${fmtNum(pond.areaMu, 2)} 亩`, `${fmtNum(pond.areaMu, 2)} mu`)
                   : '—')),
-              h('div', null,
-                h('span', { className: 'pond-archive-meta-label' }, T(locale, '累计投喂', 'Total feed')),
+              h('span', { className: 'pond-archive-stat' },
+                h('span', { className: 'pond-archive-stat-label' }, T(locale, '投喂', 'Feed')),
                 h('strong', null, T(locale, `${fmtNum(pond.feed.totalJin, 1)} 斤`, `${fmtNum(pond.feed.totalJin, 1)} jin`))),
-              h('div', null,
-                h('span', { className: 'pond-archive-meta-label' }, T(locale, '产量', 'Output')),
+              h('span', { className: 'pond-archive-stat' },
+                h('span', { className: 'pond-archive-stat-label' }, T(locale, '产量', 'Output')),
                 h('strong', null, T(locale,
                   `${fmtNum(pond.outputJin ?? 0, 1)} 斤`,
                   `${fmtNum(pond.outputJin ?? 0, 1)} jin`)))),
@@ -2396,11 +2408,112 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
         });
       }
 
+      const hasSampling = samplingRecords.length > 0;
+      const hasHarvest = harvestRecords.length > 0;
+      const samplingTable = hasSampling ? h(React.Fragment, null,
+        h('div', { className: 'pond-table-wrap' },
+          h('table', { className: 'pond-table' },
+            h('thead', null, h('tr', null,
+              h('th', { scope: 'col' }, T(locale, '日期', 'Date')),
+              speciesKeys.map((species) => h('th', { key: species, scope: 'col', className: 'pond-table-num' },
+                T(locale, `${shrimpSpeciesLabel(locale, species)}规格`, `${shrimpSpeciesLabel(locale, species)} size`))),
+              h('th', { scope: 'col', className: 'pond-table-actions' }, T(locale, '操作', 'Actions')))),
+            h('tbody', null, samplingPaged.rows.map((row) => h('tr', { key: row.id },
+              h('td', { className: 'pond-nowrap' }, row.date),
+              speciesKeys.map((species) => h('td', { key: species, className: 'pond-table-num' },
+                Number.isFinite(row?.sizes?.[species]) ? fmtNum(row.sizes[species], 1) : '—')),
+              h('td', { className: 'pond-table-actions' },
+                h(Button, {
+                  size: 'sm', variant: 'ghost', icon: 'edit', title: T(locale, '编辑', 'Edit'),
+                  onClick: () => setSamplingForm({ ...row, pondId: rawPond.id }),
+                }, T(locale, '编辑', 'Edit')),
+                h(Button, {
+                  size: 'sm', variant: 'ghost', icon: 'trash', title: T(locale, '删除', 'Delete'),
+                  onClick: () => removeSampling(row),
+                }, T(locale, '删除', 'Delete')))))))),
+        h(Pagination, {
+          locale, page: samplingPaged.safePage, pages: samplingPaged.pages,
+          total: samplingRecords.length, onPage: setSamplingPage,
+        })) : null;
+      const harvestTable = hasHarvest ? h(React.Fragment, null,
+        h('div', { className: 'pond-table-wrap' },
+          h('table', { className: 'pond-table' },
+            h('thead', null, h('tr', null,
+              h('th', { scope: 'col' }, T(locale, '日期', 'Date')),
+              multiSpecies ? h('th', { scope: 'col' }, T(locale, '虾种', 'Species')) : null,
+              h('th', { scope: 'col', className: 'pond-table-num' }, T(locale, '规格（尾/斤）', 'Size (pcs/jin)')),
+              h('th', { scope: 'col', className: 'pond-table-num' }, T(locale, '产量（斤）', 'Yield (jin)')),
+              h('th', { scope: 'col', className: 'pond-table-actions' }, T(locale, '操作', 'Actions')))),
+            h('tbody', null, harvestPaged.rows.map((row) => h('tr', { key: row.id },
+              h('td', { className: 'pond-nowrap' }, row.date),
+              multiSpecies ? h('td', { className: 'pond-nowrap' }, shrimpSpeciesLabel(locale, row.species)) : null,
+              h('td', { className: 'pond-table-num' }, fmtNum(row.size, 1)),
+              h('td', { className: 'pond-table-num' }, fmtNum(row.outputJin, 2)),
+              h('td', { className: 'pond-table-actions' },
+                h(Button, {
+                  size: 'sm', variant: 'ghost', icon: 'edit', title: T(locale, '编辑', 'Edit'),
+                  onClick: () => setHarvestForm({ ...row, pondId: rawPond.id }),
+                }, T(locale, '编辑', 'Edit')),
+                h(Button, {
+                  size: 'sm', variant: 'ghost', icon: 'trash', title: T(locale, '删除', 'Delete'),
+                  onClick: () => removeHarvest(row),
+                }, T(locale, '删除', 'Delete')))))))),
+        h(Pagination, {
+          locale, page: harvestPaged.safePage, pages: harvestPaged.pages,
+          total: harvestRecords.length, onPage: setHarvestPage,
+        })) : null;
+      const chartPanels = [];
+      if (hasSampling) {
+        chartPanels.push(h('div', { key: 'sampling', className: 'pond-yield-panel' },
+          h('div', { className: 'pond-yield-panel-head' },
+            h('h3', { className: 'pond-yield-panel-title' }, T(locale, '虾子打样曲线图', 'Shrimp sampling curve')),
+            h('p', { className: 'pond-yield-panel-desc' }, T(locale, '规格（尾/斤）；数值越小，规格越大。', 'Size (shrimp per jin); smaller numbers mean larger shrimp.'))),
+          h(LineChart, {
+            dates: samplingTrend.dates,
+            series: samplingTrend.series,
+            locale,
+            yUnit: T(locale, '尾/斤', 'pcs/jin'),
+            formatY: (value) => fmtNum(value, value >= 100 ? 0 : 1),
+            emptyText: T(locale, '本造暂无打样记录', 'No sampling records for this crop'),
+            ariaLabel: T(locale, '虾子打样曲线图', 'Shrimp sampling curve'),
+            height: 200,
+            breakGapDays: Infinity,
+          })));
+      }
+      if (hasHarvest) {
+        chartPanels.push(h('div', { key: 'harvest', className: 'pond-yield-panel' },
+          h('div', { className: 'pond-yield-panel-head' },
+            h('h3', { className: 'pond-yield-panel-title' }, T(locale, '产量曲线图', 'Yield curve')),
+            h('p', { className: 'pond-yield-panel-desc' }, T(locale, '按抓虾记录累计（斤）。', 'Cumulative by harvest date (jin).'))),
+          h(LineChart, {
+            dates: harvestTrend.dates,
+            series: harvestTrend.series,
+            locale,
+            yUnit: T(locale, '累计产量（斤）', 'Cumulative (jin)'),
+            formatY: (value) => fmtNum(value, value >= 100 ? 0 : 1),
+            emptyText: T(locale, '本造暂无抓虾记录', 'No harvest records for this crop'),
+            ariaLabel: T(locale, '虾产量曲线图', 'Shrimp yield curve'),
+            height: 200,
+            breakGapDays: Infinity,
+          })));
+      }
+      const detailItems = [];
+      if (hasSampling) {
+        detailItems.push(h('details', { key: 'sampling', className: 'pond-yield-details' },
+          h('summary', null, T(locale, `打样记录 · ${samplingRecords.length} 条`, `Sampling records · ${samplingRecords.length}`)),
+          samplingTable));
+      }
+      if (hasHarvest) {
+        detailItems.push(h('details', { key: 'harvest', className: 'pond-yield-details' },
+          h('summary', null, T(locale, `抓虾记录 · ${harvestRecords.length} 条`, `Harvest records · ${harvestRecords.length}`)),
+          harvestTable));
+      }
+
       return h('section', { className: 'pond-card pond-yield-section' },
         h('div', { className: 'pond-card-head pond-yield-head' },
           h('div', null,
             h('h2', { className: 'pond-card-title' }, T(locale, '虾产量板块', 'Shrimp yield section')),
-            h('p', { className: 'pond-card-desc' }, T(locale, '选择塘口查看本造虾子打样曲线和抓虾产量曲线，并记录每次打样与抓虾；保存后曲线会自动更新。', 'Choose a pond to view shrimp sampling size and cumulative harvest curves for the current crop, and add sampling and harvest records; curves update after saving.'))),
+            h('p', { className: 'pond-card-desc' }, T(locale, '选塘口，记录打样规格与抓虾产量。', 'Choose a pond; record sampling size and harvest yield.'))),
           h('div', { className: 'pond-card-tools' },
             h(PondScopeSelect, {
               value: pondId || '',
@@ -2411,111 +2524,20 @@ button.pond-agent-msg-attachment[data-clickable="true"]:hover { background: colo
             }),
             h(Button, { icon: 'plus', onClick: openSamplingForm }, T(locale, '添加打样记录', 'Add sampling record')),
             h(Button, { variant: 'primary', icon: 'plus', onClick: openHarvestForm }, T(locale, '添加抓虾记录', 'Add harvest record')))),
-        h('div', { className: 'pond-yield-summary' },
-          h('span', null, T(locale, `本造打样 ${samplingRecords.length} 次`, `${samplingRecords.length} sampling records`)),
-          h('span', null, T(locale, `抓虾 ${harvestRecords.length} 批`, `${harvestRecords.length} harvest records`)),
-          h('span', null, T(locale, `累计抓虾 ${fmtNum(totalHarvestJin, 1)} 斤`, `Total harvested ${fmtNum(totalHarvestJin, 1)} jin`)),
-          h('span', { className: 'pond-yield-summary-mode' }, cultureModeLabel(locale, mode))),
-        h('div', { className: 'pond-chart-grid pond-yield-charts' },
-          h('div', { className: 'pond-yield-panel' },
-            h('div', { className: 'pond-yield-panel-head' },
-              h('h3', { className: 'pond-yield-panel-title' }, T(locale, '虾子打样曲线图', 'Shrimp sampling curve')),
-              h('p', { className: 'pond-yield-panel-desc' }, T(locale, '规格（尾/斤）；数值越小，虾的规格越大。', 'Size (shrimp per jin); smaller numbers mean larger shrimp.'))),
-            h(LineChart, {
-              dates: samplingTrend.dates,
-              series: samplingTrend.series,
-              locale,
-              yUnit: T(locale, '尾/斤', 'pcs/jin'),
-              formatY: (value) => fmtNum(value, value >= 100 ? 0 : 1),
-              emptyText: T(locale, '本造暂无打样记录', 'No sampling records for this crop'),
-              ariaLabel: T(locale, '虾子打样曲线图', 'Shrimp sampling curve'),
-              height: 230,
-              breakGapDays: Infinity,
-            })),
-          h('div', { className: 'pond-yield-panel' },
-            h('div', { className: 'pond-yield-panel-head' },
-              h('h3', { className: 'pond-yield-panel-title' }, T(locale, '产量曲线图', 'Yield curve')),
-              h('p', { className: 'pond-yield-panel-desc' }, T(locale, '按抓虾记录日期累计，单位：斤。', 'Cumulative by harvest date, in jin.'))),
-            h(LineChart, {
-              dates: harvestTrend.dates,
-              series: harvestTrend.series,
-              locale,
-              yUnit: T(locale, '累计产量（斤）', 'Cumulative (jin)'),
-              formatY: (value) => fmtNum(value, value >= 100 ? 0 : 1),
-              emptyText: T(locale, '本造暂无抓虾记录', 'No harvest records for this crop'),
-              ariaLabel: T(locale, '虾产量曲线图', 'Shrimp yield curve'),
-              height: 230,
-              breakGapDays: Infinity,
-            }))),
-        h('div', { className: 'pond-chart-grid pond-yield-records' },
-          h('div', { className: 'pond-yield-panel' },
-            h('div', { className: 'pond-yield-panel-head pond-yield-panel-head-row' },
-              h('div', null,
-                h('h3', { className: 'pond-yield-panel-title' }, T(locale, '打样记录', 'Sampling records')),
-                h('p', { className: 'pond-yield-panel-desc' }, T(locale, '每次打样记录一个日期；套养塘可分别记录白虾和沼虾规格。', 'One row per sampling date; polyculture ponds can record white and macro sizes separately.'))),
-              h(Badge, { tone: 'idle' }, T(locale, `${samplingRecords.length} 条`, `${samplingRecords.length}`))),
-            samplingRecords.length === 0
-              ? h('div', { className: 'pond-empty' }, T(locale, '还没有打样记录，点击上方「添加打样记录」开始记录。', 'No sampling records yet. Use Add sampling record above to start.'))
-              : h(React.Fragment, null,
-                h('div', { className: 'pond-table-wrap' },
-                  h('table', { className: 'pond-table' },
-                    h('thead', null, h('tr', null,
-                      h('th', { scope: 'col' }, T(locale, '日期', 'Date')),
-                      speciesKeys.map((species) => h('th', { key: species, scope: 'col', className: 'pond-table-num' },
-                        T(locale, `${shrimpSpeciesLabel(locale, species)}规格`, `${shrimpSpeciesLabel(locale, species)} size`))),
-                      h('th', { scope: 'col', className: 'pond-table-actions' }, T(locale, '操作', 'Actions')))),
-                    h('tbody', null, samplingPaged.rows.map((row) => h('tr', { key: row.id },
-                      h('td', { className: 'pond-nowrap' }, row.date),
-                      speciesKeys.map((species) => h('td', { key: species, className: 'pond-table-num' },
-                        Number.isFinite(row?.sizes?.[species]) ? fmtNum(row.sizes[species], 1) : '—')),
-                      h('td', { className: 'pond-table-actions' },
-                        h(Button, {
-                          size: 'sm', variant: 'ghost', icon: 'edit', title: T(locale, '编辑', 'Edit'),
-                          onClick: () => setSamplingForm({ ...row, pondId: rawPond.id }),
-                        }, T(locale, '编辑', 'Edit')),
-                        h(Button, {
-                          size: 'sm', variant: 'ghost', icon: 'trash', title: T(locale, '删除', 'Delete'),
-                          onClick: () => removeSampling(row),
-                        }, T(locale, '删除', 'Delete')))))))),
-                h(Pagination, {
-                  locale, page: samplingPaged.safePage, pages: samplingPaged.pages,
-                  total: samplingRecords.length, onPage: setSamplingPage,
-                }))),
-          h('div', { className: 'pond-yield-panel' },
-            h('div', { className: 'pond-yield-panel-head pond-yield-panel-head-row' },
-              h('div', null,
-                h('h3', { className: 'pond-yield-panel-title' }, T(locale, '抓虾记录', 'Harvest records')),
-                h('p', { className: 'pond-yield-panel-desc' }, T(locale, '记录每次抓虾日期、规格和产量；套养塘需要选择白虾或沼虾。', 'Record each harvest date, size and yield; polyculture ponds require choosing white or macro shrimp.'))),
-              h(Badge, { tone: 'idle' }, T(locale, `${harvestRecords.length} 条`, `${harvestRecords.length}`))),
-            harvestRecords.length === 0
-              ? h('div', { className: 'pond-empty' }, T(locale, '还没有抓虾记录，点击上方「添加抓虾记录」开始记录。', 'No harvest records yet. Use Add harvest record above to start.'))
-              : h(React.Fragment, null,
-                h('div', { className: 'pond-table-wrap' },
-                  h('table', { className: 'pond-table' },
-                    h('thead', null, h('tr', null,
-                      h('th', { scope: 'col' }, T(locale, '日期', 'Date')),
-                      multiSpecies ? h('th', { scope: 'col' }, T(locale, '虾种', 'Species')) : null,
-                      h('th', { scope: 'col', className: 'pond-table-num' }, T(locale, '规格（尾/斤）', 'Size (pcs/jin)')),
-                      h('th', { scope: 'col', className: 'pond-table-num' }, T(locale, '产量（斤）', 'Yield (jin)')),
-                      h('th', { scope: 'col', className: 'pond-table-actions' }, T(locale, '操作', 'Actions')))),
-                    h('tbody', null, harvestPaged.rows.map((row) => h('tr', { key: row.id },
-                      h('td', { className: 'pond-nowrap' }, row.date),
-                      multiSpecies ? h('td', { className: 'pond-nowrap' }, shrimpSpeciesLabel(locale, row.species)) : null,
-                      h('td', { className: 'pond-table-num' }, fmtNum(row.size, 1)),
-                      h('td', { className: 'pond-table-num' }, fmtNum(row.outputJin, 2)),
-                      h('td', { className: 'pond-table-actions' },
-                        h(Button, {
-                          size: 'sm', variant: 'ghost', icon: 'edit', title: T(locale, '编辑', 'Edit'),
-                          onClick: () => setHarvestForm({ ...row, pondId: rawPond.id }),
-                        }, T(locale, '编辑', 'Edit')),
-                        h(Button, {
-                          size: 'sm', variant: 'ghost', icon: 'trash', title: T(locale, '删除', 'Delete'),
-                          onClick: () => removeHarvest(row),
-                        }, T(locale, '删除', 'Delete')))))))),
-                h(Pagination, {
-                  locale, page: harvestPaged.safePage, pages: harvestPaged.pages,
-                  total: harvestRecords.length, onPage: setHarvestPage,
-                })))),
+        !hasSampling && !hasHarvest
+          ? h('div', { className: 'pond-yield-empty' },
+            T(locale, '还没有打样或抓虾记录。添加后显示打样与产量曲线。', 'No sampling or harvest records yet. Add records to see the curves.'))
+          : h(React.Fragment, null,
+            h('div', { className: 'pond-yield-summary' },
+              T(locale,
+                `打样 ${samplingRecords.length} 次 · 抓虾 ${harvestRecords.length} 批 · 累计 ${fmtNum(totalHarvestJin, 1)} 斤`,
+                `${samplingRecords.length} sampling · ${harvestRecords.length} harvest · ${fmtNum(totalHarvestJin, 1)} jin total`)),
+            chartPanels.length
+              ? h('div', { className: `pond-chart-grid pond-yield-charts${chartPanels.length === 1 ? ' pond-yield-charts-single' : ''}` }, chartPanels)
+              : null,
+            detailItems.length
+              ? h('div', { className: 'pond-yield-detail-list' }, detailItems)
+              : null),
         samplingForm ? h(SamplingFormModal, {
           record: samplingForm,
           ponds: workspace.data.ponds,
