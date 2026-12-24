@@ -725,7 +725,9 @@ export function analyzeWorkspace(workspace, options = {}) {
     const peakDate = peakRecord?.totalJin > 0 ? peakRecord.date : null;
     const white = isNum(pond.whiteShrimpWan) ? pond.whiteShrimpWan : 0;
     const macro = isNum(pond.macroShrimpWan) ? pond.macroShrimpWan : 0;
-    const stocking = white + macro;
+    const stocking = white + macro > 0
+      ? white + macro
+      : (isNum(pond.stockingDensity) ? pond.stockingDensity : 0);
     const area = isNum(pond.areaMu) && pond.areaMu > 0 ? pond.areaMu : null;
     const densityPerMu = area ? stocking / area : null;
     const feedPerWan = stocking > 0 ? totalFeed / stocking : null;
@@ -821,6 +823,10 @@ export function analyzeWorkspace(workspace, options = {}) {
       harvestMacroDate: pond.harvestMacroDate ?? null,
       outputJin: pond.outputJin ?? null,
       feedUsedJin: pond.feedUsedJin ?? null,
+      activeCycle: pond.activeCycle
+        ? { id: pond.activeCycle.id, year: pond.activeCycle.year, season: pond.activeCycle.season }
+        : null,
+      archivedCycleCount: Array.isArray(pond.archivedCycles) ? pond.archivedCycles.length : 0,
       stocking: round(stocking, 2),
       densityPerMu: round(densityPerMu, 2),
       cultureDays,
@@ -878,6 +884,7 @@ export function analyzeWorkspace(workspace, options = {}) {
     sum(publicPonds.map((pond) => (isNum(pond.macroShrimpWan) ? pond.macroShrimpWan : 0))),
     2,
   );
+  const totalOtherWan = round(Math.max(0, (totalStockingWan ?? 0) - (totalWhiteWan ?? 0) - (totalMacroWan ?? 0)), 2);
   const totalFeedJin = round(sum(publicPonds.map((pond) => pond.feed.totalJin)), 2) ?? 0;
   const totalFeedPositiveDays = sum(publicPonds.map((pond) => pond.feed.positiveDays));
   const waterSampleCount = waterAll.length;
@@ -903,6 +910,7 @@ export function analyzeWorkspace(workspace, options = {}) {
       totalStockingWan,
       totalWhiteWan,
       totalMacroWan,
+      totalOtherWan,
       totalFeedJin,
       totalFeedPositiveDays,
       totalFeedRecords: feedAll.length,

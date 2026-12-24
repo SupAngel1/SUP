@@ -53,6 +53,38 @@ function requireConfirm(args, actionLabel) {
   }
 }
 
+function archiveReviewFor(workspace, pondId, cycleId, locale) {
+  const pond = (workspace?.data?.ponds || []).find((item) => item.id === pondId);
+  if (!pond) throw new UserError('没有找到该塘口');
+  const cycle = (pond.archivedCycles || []).find((item) => item.id === cycleId);
+  if (!cycle) throw new UserError('没有找到该封存批次');
+  const profile = cycle.profile && typeof cycle.profile === 'object' && !Array.isArray(cycle.profile)
+    ? cycle.profile
+    : {};
+  const reviewPond = {
+    ...profile,
+    id: pond.id,
+    name: pond.name,
+  };
+  const reviewWorkspace = {
+    schemaVersion: 2,
+    id: workspace.id,
+    name: workspace.name,
+    location: workspace.location ?? null,
+    source: null,
+    data: {
+      ponds: [reviewPond],
+      feed: Array.isArray(cycle.feed) ? cycle.feed : [],
+      water: Array.isArray(cycle.water) ? cycle.water : [],
+    },
+  };
+  const analysis = analyzeWorkspace(reviewWorkspace, {
+    locale,
+    ...(cycle.endedAt ? { asOfDate: cycle.endedAt } : {}),
+  });
+  return { pond, cycle, reviewWorkspace, analysis };
+}
+
 function importBytes(raw) {
   return typeof raw === 'string' ? Buffer.byteLength(raw, 'utf8') : Buffer.byteLength(raw);
 }
@@ -301,6 +333,29 @@ const workspacePayload = async (locale, farmId) => {
           analysis,
         };
       }
+      case 'cycle_review': {
+        const farmId = await resolveFarmIdFor(args);
+        const workspace = await service.getWorkspace(farmId);
+        const pondId = requireId(args.pondId, '塘口');
+        const cycleId = requireId(args.cycleId, '封存批次');
+        const { pond, cycle, analysis } = archiveReviewFor(workspace, pondId, cycleId, locale);
+        return {
+          farm: { id: workspace.id, name: workspace.name },
+          pond: { id: pond.id, name: pond.name },
+          cycle: {
+            id: cycle.id,
+            year: cycle.year,
+            season: cycle.season,
+            endedAt: cycle.endedAt ?? null,
+            profile: cycle.profile ?? {},
+            feed: Array.isArray(cycle.feed) ? cycle.feed : [],
+            water: Array.isArray(cycle.water) ? cycle.water : [],
+            sampling: Array.isArray(cycle.sampling) ? cycle.sampling : [],
+            harvest: Array.isArray(cycle.harvest) ? cycle.harvest : [],
+          },
+          analysis,
+        };
+      }
       case 'overview': {
         const farmId = await resolveFarmIdFor(args);
         const { workspace, analysis } = await workspacePayload(locale, farmId);
@@ -336,6 +391,12 @@ const workspacePayload = async (locale, farmId) => {
         const result = await service.savePond(args, farmId);
         return afterMutation(locale, { item: result.item, type: 'pond' }, options, farmId);
       }
+      case 'end_cycle': {
+        requireConfirm(args, '结束本造养殖');
+        const farmId = await resolveFarmIdFor(args);
+        const result = await service.endCycle(args, farmId);
+        return afterMutation(locale, { ...result, type: 'cycle' }, options, farmId);
+      }
       case 'delete_pond': {
         requireConfirm(args, '删除塘口');
         const farmId = await resolveFarmIdFor(args);
@@ -353,7 +414,10 @@ const workspacePayload = async (locale, farmId) => {
       case 'delete_feed': {
         requireConfirm(args, '删除投喂记录');
         const farmId = await resolveFarmIdFor(args);
-        const result = await service.deleteFeed(requireId(args.id, '投喂记录'), farmId);
+        const result = await service.deleteFeed(requireId(args.id, '投喂记录'), farmId, {
+          cycleId: args.cycleId,
+          pondId: args.pondId,
+        });
         return afterMutation(locale, { ...result, type: 'feed' }, options, farmId);
       }
       case 'save_water': {
@@ -364,8 +428,45 @@ const workspacePayload = async (locale, farmId) => {
       case 'delete_water': {
         requireConfirm(args, '删除水质记录');
         const farmId = await resolveFarmIdFor(args);
-        const result = await service.deleteWater(requireId(args.id, '水质记录'), farmId);
+        const result = await service.deleteWater(requireId(args.id, '水质记录'), farmId, {
+          cycleId: args.cycleId,
+          pondId: args.pondId,
+        });
         return afterMutation(locale, { ...result, type: 'water' }, options, farmId);
+      }
+      case 'save_sampling': {
+        const farmId = await resolveFarmIdFor(args);
+        const result = await service.saveSampling(args, farmId);
+        return afterMutation(locale, {
+          item: result.item,
+          sampleCount: result.sampleCount,
+          type: 'sampling',
+        }, options, farmId);
+      }
+      case 'delete_sampling': {
+        requireConfirm(args, '删除打样记录');
+        const farmId = await resolveFarmIdFor(args);
+        const result = await service.deleteSampling(requireId(args.id, '打样记录'), farmId, {
+          pondId: args.pondId,
+        });
+        return afterMutation(locale, { ...result, type: 'sampling' }, options, farmId);
+      }
+      case 'save_harvest': {
+        const farmId = await resolveFarmIdFor(args);
+        const result = await service.saveHarvest(args, farmId);
+        return afterMutation(locale, {
+          item: result.item,
+          harvestCount: result.harvestCount,
+          type: 'harvest',
+        }, options, farmId);
+      }
+      case 'delete_harvest': {
+        requireConfirm(args, '删除抓虾记录');
+        const farmId = await resolveFarmIdFor(args);
+        const result = await service.deleteHarvest(requireId(args.id, '抓虾记录'), farmId, {
+          pondId: args.pondId,
+        });
+        return afterMutation(locale, { ...result, type: 'harvest' }, options, farmId);
       }
       case 'import': {
         const mode = args.mode === 'replace' ? 'replace' : 'merge';
@@ -390,6 +491,22 @@ const workspacePayload = async (locale, farmId) => {
         const buffer = buildWorkspaceWorkbook(workspace, analysis, { locale });
         return {
           fileName: `${baseName}-workspace.xlsx`,
+          mime: XLSX_FILE_MIME,
+          base64: buffer.toString('base64'),
+        };
+      }
+      case 'export_cycle_excel': {
+        const farmId = await resolveFarmIdFor(args);
+        const workspace = await service.getWorkspace(farmId);
+        const pondId = requireId(args.pondId, '塘口');
+        const cycleId = requireId(args.cycleId, '封存批次');
+        const { pond, cycle, reviewWorkspace, analysis } = archiveReviewFor(workspace, pondId, cycleId, locale);
+        const buffer = buildWorkspaceWorkbook(reviewWorkspace, analysis, { locale });
+        const baseName = `${workspace.name}-${pond.name}-${cycle.year}-${cycle.season}-review`
+          .replace(/[\\/:*?"<>|]/g, '_')
+          .trim() || 'pond-data';
+        return {
+          fileName: `${baseName}.xlsx`,
           mime: XLSX_FILE_MIME,
           base64: buffer.toString('base64'),
         };

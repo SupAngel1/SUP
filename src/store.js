@@ -12,7 +12,43 @@ import { UserError, asErrorMessage } from './errors.js';
 
 const DEFAULT_SEED_PATH = fileURLToPath(new URL('../seed.base', import.meta.url));
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const CULTURE_MODES = ['white', 'polyculture', 'macro'];
+const CULTURE_MODES = ['white', 'polyculture', 'macro', 'tiger', 'kuruma'];
+const CULTURE_MODE_SPECIES = {
+  white: ['white'],
+  polyculture: ['white', 'macro'],
+  macro: ['macro'],
+  tiger: ['tiger'],
+  kuruma: ['kuruma'],
+};
+const SHRIMP_SPECIES_LABELS = {
+  white: '白虾',
+  macro: '沼虾',
+  tiger: '金刚虾',
+  kuruma: '日本对虾',
+};
+const CYCLE_SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+const POND_PROFILE_FIELDS = [
+  'name',
+  'areaMu',
+  'note',
+  'stockingDate',
+  'cultureMode',
+  'densityScope',
+  'stockingDensity',
+  'harvestDate',
+  'whiteDensity',
+  'macroDensity',
+  'whiteOutputJin',
+  'whiteFeedUsedJin',
+  'macroOutputJin',
+  'macroFeedUsedJin',
+  'whiteShrimpWan',
+  'macroShrimpWan',
+  'harvestWhiteDate',
+  'harvestMacroDate',
+  'outputJin',
+  'feedUsedJin',
+];
 const AGENT_HISTORY_RETENTION_MS = 3 * 24 * 60 * 60 * 1000;
 const AGENT_HISTORY_LIMIT = 1000;
 
@@ -185,6 +221,10 @@ function inferCultureMode(pond) {
   return 'white';
 }
 
+function speciesForCultureMode(mode) {
+  return CULTURE_MODE_SPECIES[validCultureMode(mode)] || CULTURE_MODE_SPECIES.white;
+}
+
 function normalizePondCulture(pond) {
   if (!isObject(pond)) return pond;
   const mode = validCultureMode(pond.cultureMode) || inferCultureMode(pond);
@@ -225,22 +265,28 @@ function normalizePondCulture(pond) {
     pond.harvestDate = null;
   } else {
     const isWhite = mode === 'white';
+    const isMacro = mode === 'macro';
     if (pond.stockingDensity === null) {
-      const legacyCount = isWhite ? pond.whiteShrimpWan : pond.macroShrimpWan;
+      const legacyCount = isWhite ? pond.whiteShrimpWan : isMacro ? pond.macroShrimpWan : null;
       if (legacyCount !== null) pond.stockingDensity = legacyCount;
     }
     if (!pond.harvestDate) {
-      pond.harvestDate = isWhite ? pond.harvestWhiteDate : pond.harvestMacroDate;
+      pond.harvestDate = isWhite ? pond.harvestWhiteDate : isMacro ? pond.harvestMacroDate : null;
     }
     if (isWhite) {
       pond.whiteShrimpWan = pond.stockingDensity;
       pond.macroShrimpWan = null;
       pond.harvestWhiteDate = pond.harvestDate ?? null;
       pond.harvestMacroDate = null;
-    } else {
+    } else if (isMacro) {
       pond.macroShrimpWan = pond.stockingDensity;
       pond.whiteShrimpWan = null;
       pond.harvestMacroDate = pond.harvestDate ?? null;
+      pond.harvestWhiteDate = null;
+    } else {
+      pond.whiteShrimpWan = null;
+      pond.macroShrimpWan = null;
+      pond.harvestMacroDate = null;
       pond.harvestWhiteDate = null;
     }
     pond.whiteDensity = null;
@@ -277,13 +323,19 @@ function convertLegacyPondDensity(pond) {
     pond.stockingDensity = whiteCount !== null
       ? whiteCount
       : (oldDensity !== null && area !== null ? roundTo(oldDensity * area, 2) : oldDensity);
-  } else {
+  } else if (mode === 'macro') {
     pond.whiteDensity = null;
     pond.macroDensity = null;
     const oldDensity = oldStocking !== null ? oldStocking : oldMacro;
     pond.stockingDensity = macroCount !== null
       ? macroCount
       : (oldDensity !== null && area !== null ? roundTo(oldDensity * area, 2) : oldDensity);
+  } else {
+    pond.whiteDensity = null;
+    pond.macroDensity = null;
+    pond.stockingDensity = oldStocking !== null && area !== null
+      ? roundTo(oldStocking * area, 2)
+      : oldStocking;
   }
   pond.densityScope = 'pond';
   return pond;
@@ -320,6 +372,249 @@ function cultureDayForPond(pond, date) {
   if (!pond || !isValidDateString(pond.stockingDate) || !isValidDateString(date)) return null;
   if (compareDate(date, pond.stockingDate) < 0) return null;
   return dateDiffDays(date, pond.stockingDate) + 1;
+}
+
+function localDateString(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function cycleSeasonForDate(date = new Date()) {
+  const month = date.getMonth() + 1;
+  if (month === 12 || month <= 2) return 'winter';
+  if (month <= 5) return 'spring';
+  if (month <= 8) return 'summer';
+  return 'autumn';
+}
+
+function validCycleYear(value) {
+  const number = typeof value === 'number' ? value : Number(String(value ?? '').trim());
+  return Number.isInteger(number) && number >= 1900 && number <= 2200 ? number : null;
+}
+
+function normalizeCycleSeason(value) {
+  const raw = String(value ?? '').trim().toLowerCase();
+  if (CYCLE_SEASONS.includes(raw)) return raw;
+  if (raw === '春' || raw === '春造') return 'spring';
+  if (raw === '夏' || raw === '夏造') return 'summer';
+  if (raw === '秋' || raw === '秋造') return 'autumn';
+  if (raw === '冬' || raw === '冬造') return 'winter';
+  return null;
+}
+
+function defaultActiveCycle() {
+  const now = new Date();
+  return {
+    id: `cycle_${randomUUID()}`,
+    year: now.getFullYear(),
+    season: cycleSeasonForDate(now),
+    sampling: [],
+    harvest: [],
+  };
+}
+
+function snapshotPondProfile(pond) {
+  const profile = {};
+  for (const field of POND_PROFILE_FIELDS) {
+    if (hasOwn(pond, field)) profile[field] = clone(pond[field]);
+  }
+  return profile;
+}
+
+function resetPondForNewCycle(pond, { year, season, stockingDate, now }) {
+  for (const field of POND_PROFILE_FIELDS) {
+    if (field === 'name' || field === 'areaMu' || field === 'note' || field === 'cultureMode') continue;
+    if (field === 'stockingDate' || field === 'densityScope') continue;
+    pond[field] = null;
+  }
+  pond.stockingDate = stockingDate ?? null;
+  pond.densityScope = 'pond';
+  pond.cultureMode = validCultureMode(pond.cultureMode) || inferCultureMode(pond);
+  normalizePondCulture(pond);
+  pond.activeCycle = {
+    id: `cycle_${randomUUID()}`,
+    year,
+    season,
+    sampling: [],
+    harvest: [],
+  };
+  pond.updatedAt = now;
+}
+
+function ensurePondCycles(pond) {
+  if (!isObject(pond)) return false;
+  let changed = false;
+  const archiveInput = Array.isArray(pond.archivedCycles) ? pond.archivedCycles : [];
+  if (!Array.isArray(pond.archivedCycles)) changed = true;
+  const seenIds = new Set();
+  const archives = [];
+  for (const raw of archiveInput) {
+    if (!isObject(raw)) {
+      changed = true;
+      continue;
+    }
+    const year = validCycleYear(raw.year);
+    const season = normalizeCycleSeason(raw.season);
+    if (year === null || !season) {
+      changed = true;
+      continue;
+    }
+    let id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : '';
+    if (!id || seenIds.has(id)) {
+      id = `cycle_${randomUUID()}`;
+      changed = true;
+    }
+    seenIds.add(id);
+    if (raw.id !== id) {
+      raw.id = id;
+      changed = true;
+    }
+    if (raw.year !== year) {
+      raw.year = year;
+      changed = true;
+    }
+    if (raw.season !== season) {
+      raw.season = season;
+      changed = true;
+    }
+    if (!isObject(raw.profile)) {
+      raw.profile = {};
+      changed = true;
+    }
+    if (!Array.isArray(raw.feed)) {
+      raw.feed = [];
+      changed = true;
+    }
+    if (!Array.isArray(raw.water)) {
+      raw.water = [];
+      changed = true;
+    }
+    if (!Array.isArray(raw.sampling)) {
+      raw.sampling = [];
+      changed = true;
+    }
+    if (!Array.isArray(raw.harvest)) {
+      raw.harvest = [];
+      changed = true;
+    }
+    if (raw.endedAt !== undefined && raw.endedAt !== null && !isValidDateString(raw.endedAt)) {
+      raw.endedAt = null;
+      changed = true;
+    }
+    archives.push(raw);
+  }
+  if (archives.length !== archiveInput.length) changed = true;
+  if (changed || !Array.isArray(pond.archivedCycles)) pond.archivedCycles = archives;
+
+  let active = isObject(pond.activeCycle) ? pond.activeCycle : null;
+  if (!active) {
+    pond.activeCycle = defaultActiveCycle();
+    active = pond.activeCycle;
+    changed = true;
+  } else {
+    const year = validCycleYear(active.year);
+    const season = normalizeCycleSeason(active.season);
+    if (year === null || !season) {
+      const fallback = defaultActiveCycle();
+      active.year = fallback.year;
+      active.season = fallback.season;
+      changed = true;
+    }
+    let id = typeof active.id === 'string' && active.id.trim() ? active.id.trim() : '';
+    if (!id || seenIds.has(id)) {
+      id = `cycle_${randomUUID()}`;
+      active.id = id;
+      changed = true;
+    }
+    if ('startedAt' in active) {
+      delete active.startedAt;
+      changed = true;
+    }
+    if (!Array.isArray(active.sampling)) {
+      active.sampling = [];
+      changed = true;
+    }
+    if (!Array.isArray(active.harvest)) {
+      active.harvest = [];
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+function migrateLibraryPondCycles(library) {
+  let changed = false;
+  for (const farm of library?.farms || []) {
+    for (const pond of farm?.data?.ponds || []) {
+      if (ensurePondCycles(pond)) changed = true;
+    }
+  }
+  return changed;
+}
+
+function archivedCycleById(pond, cycleId) {
+  const id = typeof cycleId === 'string' ? cycleId.trim() : '';
+  if (!id || !Array.isArray(pond?.archivedCycles)) return null;
+  return pond.archivedCycles.find((cycle) => cycle?.id === id) || null;
+}
+
+function capturePondYieldBaseline(pond) {
+  return {
+    outputJin: pond.outputJin ?? null,
+    whiteOutputJin: pond.whiteOutputJin ?? null,
+    macroOutputJin: pond.macroOutputJin ?? null,
+    harvestDate: pond.harvestDate ?? null,
+    harvestWhiteDate: pond.harvestWhiteDate ?? null,
+    harvestMacroDate: pond.harvestMacroDate ?? null,
+  };
+}
+
+function restorePondYieldBaseline(pond) {
+  const baseline = pond?.activeCycle?.yieldBaseline;
+  if (!isObject(baseline)) return;
+  for (const key of ['outputJin', 'whiteOutputJin', 'macroOutputJin']) {
+    if (hasOwn(baseline, key)) pond[key] = numberOrNull(baseline[key]);
+  }
+  for (const key of ['harvestDate', 'harvestWhiteDate', 'harvestMacroDate']) {
+    if (hasOwn(baseline, key)) pond[key] = baseline[key] || null;
+  }
+  delete pond.activeCycle.yieldBaseline;
+  normalizePondCulture(pond);
+}
+
+function applyHarvestSummaryToPond(pond) {
+  const cycle = pond?.activeCycle;
+  const records = Array.isArray(cycle?.harvest) ? cycle.harvest : [];
+  if (!records.length) {
+    if (cycle && isObject(cycle.yieldBaseline)) restorePondYieldBaseline(pond);
+    return;
+  }
+  const mode = validCultureMode(pond.cultureMode) || inferCultureMode(pond);
+  const latest = (rows) => rows.map((row) => row.date).filter(Boolean).sort().pop() || null;
+  const total = (rows) => roundTo(rows.reduce(
+    (sum, row) => sum + (Number.isFinite(row.outputJin) ? row.outputJin : 0),
+    0,
+  ), 2);
+  if (mode === 'polyculture') {
+    const white = records.filter((row) => row.species === 'white');
+    const macro = records.filter((row) => row.species === 'macro');
+    if (!white.length && !macro.length) return;
+    pond.whiteOutputJin = white.length ? total(white) : null;
+    pond.macroOutputJin = macro.length ? total(macro) : null;
+    pond.outputJin = roundTo((white.length ? total(white) : 0) + (macro.length ? total(macro) : 0), 2);
+    pond.harvestWhiteDate = white.length ? latest(white) : null;
+    pond.harvestMacroDate = macro.length ? latest(macro) : null;
+    pond.harvestDate = null;
+  } else {
+    const [species] = speciesForCultureMode(mode);
+    const rows = records.filter((row) => row.species === species);
+    if (!rows.length) return;
+    pond.outputJin = total(rows);
+    pond.harvestDate = latest(rows);
+  }
+  normalizePondCulture(pond);
 }
 
 function syncFarmFeedDays(farm) {
@@ -404,10 +699,10 @@ function backupPondDensities(item) {
         : (oldMacro !== null && area !== null ? roundTo(oldMacro * area, 2) : oldMacro),
     };
   }
-  const count = mode === 'white' ? whiteCount : macroCount;
-  const oldDensity = mode === 'white'
-    ? (oldStocking !== null ? oldStocking : oldWhite)
-    : (oldStocking !== null ? oldStocking : oldMacro);
+  const count = mode === 'white' ? whiteCount : mode === 'macro' ? macroCount : null;
+  const oldDensity = mode === 'macro'
+    ? (oldStocking !== null ? oldStocking : oldMacro)
+    : (oldStocking !== null ? oldStocking : oldWhite);
   return {
     cultureMode: mode,
     stockingDensity: count !== null
@@ -508,6 +803,8 @@ function workspaceBackupToParsed(backup, { fileName }) {
       harvestMacroDate: backupDate(item.harvestMacroDate),
       outputJin: backupNumber(item.outputJin),
       feedUsedJin: backupNumber(item.feedUsedJin),
+      activeCycle: isObject(item.activeCycle) ? clone(item.activeCycle) : null,
+      archivedCycles: Array.isArray(item.archivedCycles) ? clone(item.archivedCycles) : [],
     });
   }
 
@@ -790,9 +1087,12 @@ function newPondRecord(parsedPond, id, now) {
     harvestMacroDate: parsedPond.harvestMacroDate ?? null,
     outputJin: parsedPond.outputJin ?? null,
     feedUsedJin: parsedPond.feedUsedJin ?? null,
+    activeCycle: isObject(parsedPond.activeCycle) ? clone(parsedPond.activeCycle) : defaultActiveCycle(),
+    archivedCycles: Array.isArray(parsedPond.archivedCycles) ? clone(parsedPond.archivedCycles) : [],
     createdAt: now,
     updatedAt: now,
   };
+  ensurePondCycles(record);
   normalizePondCulture(record);
   return record;
 }
@@ -884,6 +1184,7 @@ export class PondDataService {
       let migrated = false;
       let pondModesMigrated = false;
       let feedDaysMigrated = false;
+      let cyclesMigrated = false;
       try {
         const raw = await readFile(this.filePath, 'utf8');
         const parsed = JSON.parse(raw);
@@ -891,6 +1192,7 @@ export class PondDataService {
           this.library = validateLibrary(parsed);
           pondModesMigrated = migrateLibraryPondModes(this.library);
           feedDaysMigrated = syncLibraryFeedDays(this.library);
+          cyclesMigrated = migrateLibraryPondCycles(this.library);
         } else {
           validateLegacyWorkspace(parsed);
           this.library = {
@@ -899,6 +1201,7 @@ export class PondDataService {
           };
           migrateLibraryPondModes(this.library);
           syncLibraryFeedDays(this.library);
+          migrateLibraryPondCycles(this.library);
           migrated = true;
         }
       } catch (error) {
@@ -934,6 +1237,14 @@ export class PondDataService {
           await copyFile(this.filePath, join(this.dataDir, `workspace.feedday-backup-${Date.now()}.json`));
         } catch (error) {
           console.warn(`[pond-data] could not back up the workspace before feed day migration: ${asErrorMessage(error)}`);
+        }
+        await this._write(this.library);
+        return this.library;
+      } else if (cyclesMigrated) {
+        try {
+          await copyFile(this.filePath, join(this.dataDir, `workspace.cycle-backup-${Date.now()}.json`));
+        } catch (error) {
+          console.warn(`[pond-data] could not back up the workspace before cycle migration: ${asErrorMessage(error)}`);
         }
         await this._write(this.library);
         return this.library;
@@ -1057,6 +1368,7 @@ export class PondDataService {
   }
 
   _normalizeOrder(farm) {
+    for (const pond of farm?.data?.ponds || []) ensurePondCycles(pond);
     farm.data.ponds.sort((a, b) => comparePondNames(a.name, b.name));
     const pondOrder = new Map(farm.data.ponds.map((pond, index) => [pond.id, index]));
     farm.data.feed.sort((a, b) => {
@@ -1137,6 +1449,7 @@ export class PondDataService {
     for (const parsedPond of parsed.ponds) {
       const existingPond = pondByName.get(normalizeKey(parsedPond.name));
       if (existingPond) {
+        ensurePondCycles(existingPond);
         const parsedMode = validCultureMode(parsedPond.cultureMode);
         if (parsedMode) {
           existingPond.cultureMode = parsedMode;
@@ -1215,6 +1528,28 @@ export class PondDataService {
           }
         }
         normalizePondCulture(existingPond);
+        if (Array.isArray(parsedPond.archivedCycles) && parsedPond.archivedCycles.length) {
+          if (!Array.isArray(existingPond.archivedCycles)) existingPond.archivedCycles = [];
+          const labelSet = new Set(
+            [...existingPond.archivedCycles, existingPond.activeCycle]
+              .filter((cycle) => isObject(cycle))
+              .map((cycle) => `${cycle.year}|${cycle.season}`),
+          );
+          const idSet = new Set(existingPond.archivedCycles.map((cycle) => cycle?.id).filter(Boolean));
+          for (const rawCycle of parsedPond.archivedCycles) {
+            if (!isObject(rawCycle)) continue;
+            const year = validCycleYear(rawCycle.year);
+            const season = normalizeCycleSeason(rawCycle.season);
+            if (year === null || !season) continue;
+            const label = `${year}|${season}`;
+            if (labelSet.has(label)) continue;
+            const cycle = clone({ ...rawCycle, year, season });
+            if (!cycle.id || idSet.has(cycle.id)) cycle.id = `cycle_${randomUUID()}`;
+            labelSet.add(label);
+            idSet.add(cycle.id);
+            existingPond.archivedCycles.push(cycle);
+          }
+        }
         existingPond.updatedAt = now;
         updated.ponds += 1;
       } else {
@@ -1510,6 +1845,7 @@ export class PondDataService {
       const id = input.id ? String(input.id) : null;
       const existing = id ? data.ponds.find((pond) => pond.id === id) : null;
       if (id && !existing) throw new UserError('没有找到要修改的塘口');
+      if (existing) ensurePondCycles(existing);
       const name = requireName(hasOwn(input, 'name') ? input.name : existing?.name, '塘口名称');
       const duplicate = data.ponds.find(
         (pond) => pond.id !== existing?.id && normalizeKey(pond.name) === normalizeKey(name),
@@ -1540,11 +1876,11 @@ export class PondDataService {
         if (hasOwn(input, inputKey)) {
           return requireNumber(input[inputKey], densityLabel, { min: 0, max: 10000 });
         }
-        if (hasOwn(input, legacyKey)) {
+        if (legacyKey && hasOwn(input, legacyKey)) {
           return requireNumber(input[legacyKey], countLabel, { min: 0, max: 10000 });
         }
         if (existing && Number.isFinite(existing[inputKey])) return existing[inputKey];
-        if (existing) {
+        if (existing && legacyKey) {
           const legacyCount = legacyKey === 'whiteShrimpWan' ? existing.whiteShrimpWan : existing.macroShrimpWan;
           if (Number.isFinite(legacyCount)) return legacyCount;
         }
@@ -1616,26 +1952,31 @@ export class PondDataService {
         });
       } else {
         const isWhite = mode === 'white';
+        const isMacro = mode === 'macro';
+        const legacyDensityKey = isWhite ? 'whiteShrimpWan' : isMacro ? 'macroShrimpWan' : null;
+        const legacyHarvestKey = isWhite ? 'harvestWhiteDate' : isMacro ? 'harvestMacroDate' : null;
+        const legacyOutputKey = isWhite ? 'whiteOutputJin' : isMacro ? 'macroOutputJin' : null;
+        const legacyFeedKey = isWhite ? 'whiteFeedUsedJin' : isMacro ? 'macroFeedUsedJin' : null;
         const stockingDensity = densityValue(
           'stockingDensity',
-          isWhite ? 'whiteShrimpWan' : 'macroShrimpWan',
+          legacyDensityKey,
           '放苗密度',
-          isWhite ? '白虾数量' : '沼虾数量',
+          isWhite ? '白虾数量' : isMacro ? '沼虾数量' : '放养数量',
         );
         const harvestDate = requireDate(
           hasOwn(input, 'harvestDate')
             ? input.harvestDate
-            : hasOwn(input, isWhite ? 'harvestWhiteDate' : 'harvestMacroDate')
-              ? input[isWhite ? 'harvestWhiteDate' : 'harvestMacroDate']
-              : existing?.harvestDate ?? (isWhite ? existing?.harvestWhiteDate : existing?.harvestMacroDate) ?? null,
+            : legacyHarvestKey && hasOwn(input, legacyHarvestKey)
+              ? input[legacyHarvestKey]
+              : existing?.harvestDate ?? (legacyHarvestKey ? existing?.[legacyHarvestKey] : null) ?? null,
           '抓虾日期',
           { required: false },
         );
         const outputJin = requireNumber(
           hasOwn(input, 'outputJin')
             ? input.outputJin
-            : hasOwn(input, isWhite ? 'whiteOutputJin' : 'macroOutputJin')
-              ? input[isWhite ? 'whiteOutputJin' : 'macroOutputJin']
+            : legacyOutputKey && hasOwn(input, legacyOutputKey)
+              ? input[legacyOutputKey]
               : existing?.outputJin ?? null,
           '产量',
           { min: 0, max: 1e8 },
@@ -1643,8 +1984,8 @@ export class PondDataService {
         const feedUsedJin = requireNumber(
           hasOwn(input, 'feedUsedJin')
             ? input.feedUsedJin
-            : hasOwn(input, isWhite ? 'whiteFeedUsedJin' : 'macroFeedUsedJin')
-              ? input[isWhite ? 'whiteFeedUsedJin' : 'macroFeedUsedJin']
+            : legacyFeedKey && hasOwn(input, legacyFeedKey)
+              ? input[legacyFeedKey]
               : existing?.feedUsedJin ?? null,
           '投料量',
           { min: 0, max: 1e8 },
@@ -1655,21 +1996,90 @@ export class PondDataService {
           whiteDensity: null,
           macroDensity: null,
           harvestWhiteDate: isWhite ? harvestDate : null,
-          harvestMacroDate: isWhite ? null : harvestDate,
+          harvestMacroDate: isMacro ? harvestDate : null,
           whiteOutputJin: null,
           whiteFeedUsedJin: null,
           macroOutputJin: null,
           macroFeedUsedJin: null,
           whiteShrimpWan: isWhite ? stockingDensity : null,
-          macroShrimpWan: isWhite ? null : stockingDensity,
+          macroShrimpWan: isMacro ? stockingDensity : null,
           outputJin,
           feedUsedJin,
         });
       }
+      record.activeCycle = existing?.activeCycle ? clone(existing.activeCycle) : defaultActiveCycle();
+      record.archivedCycles = Array.isArray(existing?.archivedCycles) ? clone(existing.archivedCycles) : [];
       normalizePondCulture(record);
+      if (Array.isArray(record.activeCycle?.harvest) && record.activeCycle.harvest.length) {
+        applyHarvestSummaryToPond(record);
+      }
       if (existing) Object.assign(existing, record);
       else data.ponds.push(record);
       return { item: clone(record) };
+    });
+  }
+
+  async endCycle(input = {}, farmId) {
+    if (!isObject(input)) throw new UserError('养殖周期参数格式不正确');
+    const resolvedFarmId = farmId || await this.resolveFarmId({});
+    const now = nowIso();
+    return this._mutateFarm(resolvedFarmId, (farm) => {
+      const data = farm.data;
+      const pondId = String(hasOwn(input, 'pondId') ? input.pondId : input.id ?? '').trim();
+      if (!pondId) throw new UserError('请选择塘口');
+      const pond = data.ponds.find((item) => item.id === pondId);
+      if (!pond) throw new UserError('没有找到要操作的塘口');
+      ensurePondCycles(pond);
+      const year = validCycleYear(input.year);
+      if (year === null) throw new UserError('请选择新造年份（4 位年份）');
+      const season = normalizeCycleSeason(input.season);
+      if (!season) throw new UserError('请选择新造造次');
+      const current = pond.activeCycle;
+      const usedLabels = new Set(
+        (pond.archivedCycles || []).map((cycle) => `${cycle.year}|${cycle.season}`),
+      );
+      if (current) usedLabels.add(`${current.year}|${current.season}`);
+      if (usedLabels.has(`${year}|${season}`)) {
+        throw new UserError('该年份与造次已经存在，请选择其它年份或造次');
+      }
+      const stockingDate = requireDate(input.stockingDate, '新造放苗日期', { required: false });
+      const snapshot = snapshotPondProfile(pond);
+      const currentFeed = data.feed
+        .filter((record) => record.pondId === pondId)
+        .map((record) => clone(record));
+      const currentWater = data.water
+        .filter((record) => record.pondId === pondId)
+        .map((record) => clone(record));
+      const currentSampling = Array.isArray(pond.activeCycle?.sampling) ? clone(pond.activeCycle.sampling) : [];
+      const currentHarvest = Array.isArray(pond.activeCycle?.harvest) ? clone(pond.activeCycle.harvest) : [];
+      data.feed = data.feed.filter((record) => record.pondId !== pondId);
+      data.water = data.water.filter((record) => record.pondId !== pondId);
+      const archivedCycle = {
+        ...clone(current),
+        endedAt: localDateString(),
+        profile: snapshot,
+        feed: currentFeed,
+        water: currentWater,
+        sampling: currentSampling,
+        harvest: currentHarvest,
+      };
+      if (!Array.isArray(pond.archivedCycles)) pond.archivedCycles = [];
+      pond.archivedCycles.push(archivedCycle);
+      resetPondForNewCycle(pond, { year, season, stockingDate, now });
+      return {
+        archivedCycle: clone({
+          id: archivedCycle.id,
+          year: archivedCycle.year,
+          season: archivedCycle.season,
+          endedAt: archivedCycle.endedAt,
+          feedCount: currentFeed.length,
+          waterCount: currentWater.length,
+          samplingCount: currentSampling.length,
+          harvestCount: currentHarvest.length,
+        }),
+        activeCycle: clone(pond.activeCycle),
+        archivedCount: pond.archivedCycles.length,
+      };
     });
   }
 
@@ -1680,17 +2090,49 @@ export class PondDataService {
       const data = farm.data;
       const index = data.ponds.findIndex((pond) => pond.id === id);
       if (index < 0) throw new UserError('没有找到要删除的塘口');
+      const pond = data.ponds[index];
       const feedCount = data.feed.filter((record) => record.pondId === id).length;
       const waterCount = data.water.filter((record) => record.pondId === id).length;
-      if ((feedCount > 0 || waterCount > 0) && !cascade) {
+      const samplingCount = Array.isArray(pond.activeCycle?.sampling) ? pond.activeCycle.sampling.length : 0;
+      const harvestCount = Array.isArray(pond.activeCycle?.harvest) ? pond.activeCycle.harvest.length : 0;
+      const archivedCycles = Array.isArray(pond.archivedCycles) ? pond.archivedCycles : [];
+      const archivedFeed = archivedCycles.reduce(
+        (total, cycle) => total + (Array.isArray(cycle.feed) ? cycle.feed.length : 0),
+        0,
+      );
+      const archivedWater = archivedCycles.reduce(
+        (total, cycle) => total + (Array.isArray(cycle.water) ? cycle.water.length : 0),
+        0,
+      );
+      const archivedSampling = archivedCycles.reduce(
+        (total, cycle) => total + (Array.isArray(cycle.sampling) ? cycle.sampling.length : 0),
+        0,
+      );
+      const archivedHarvest = archivedCycles.reduce(
+        (total, cycle) => total + (Array.isArray(cycle.harvest) ? cycle.harvest.length : 0),
+        0,
+      );
+      if ((feedCount > 0 || waterCount > 0 || samplingCount > 0 || harvestCount > 0 || archivedCycles.length > 0) && !cascade) {
         throw new UserError(
-          `该塘口还有 ${feedCount} 条投喂记录和 ${waterCount} 条水质记录，确认一并删除后再试`,
+          `该塘口还有 ${feedCount} 条投喂记录、${waterCount} 条水质记录、${samplingCount} 条打样记录和 ${harvestCount} 条抓虾记录${
+            archivedCycles.length
+              ? `，以及 ${archivedCycles.length} 造历史档案（${archivedFeed} 条投喂、${archivedWater} 条水质、${archivedSampling} 条打样、${archivedHarvest} 条抓虾）`
+              : ''
+          }，确认一并删除后再试`,
         );
       }
       const [removed] = data.ponds.splice(index, 1);
       data.feed = data.feed.filter((record) => record.pondId !== id);
       data.water = data.water.filter((record) => record.pondId !== id);
-      return { deleted: true, item: clone(removed), deletedFeed: feedCount, deletedWater: waterCount };
+      return {
+        deleted: true,
+        item: clone(removed),
+        deletedFeed: feedCount,
+        deletedWater: waterCount,
+        deletedSampling: samplingCount,
+        deletedHarvest: harvestCount,
+        deletedArchivedCycles: archivedCycles.length,
+      };
     });
   }
 
@@ -1701,14 +2143,33 @@ export class PondDataService {
     return this._mutateFarm(resolvedFarmId, (farm) => {
       const data = farm.data;
       const id = input.id ? String(input.id) : null;
-      const existing = id ? data.feed.find((record) => record.id === id) : null;
+      const cycleId = typeof input.cycleId === 'string' ? input.cycleId.trim() : '';
+      const requestedPondId = String(hasOwn(input, 'pondId') ? input.pondId : '').trim();
+      let pondId = requestedPondId;
+      let recordList = data.feed;
+      let targetPond = null;
+      let cycle = null;
+      if (cycleId) {
+        if (!pondId) throw new UserError('请选择塘口');
+        const pond = data.ponds.find((item) => item.id === pondId);
+        if (!pond) throw new UserError('所选塘口不存在');
+        cycle = archivedCycleById(pond, cycleId);
+        if (!cycle) throw new UserError('没有找到该封存批次');
+        if (!Array.isArray(cycle.feed)) cycle.feed = [];
+        recordList = cycle.feed;
+        targetPond = { stockingDate: cycle.profile?.stockingDate || null };
+      }
+      const existing = id ? recordList.find((record) => record.id === id) : null;
       if (id && !existing) throw new UserError('没有找到要修改的投喂记录');
-      const pondId = String(hasOwn(input, 'pondId') ? input.pondId : existing?.pondId || '').trim();
+      if (!cycleId) {
+        pondId = String(requestedPondId || existing?.pondId || '').trim();
+        if (!pondId) throw new UserError('请选择塘口');
+        targetPond = data.ponds.find((item) => item.id === pondId);
+        if (!targetPond) throw new UserError('所选塘口不存在');
+      }
       if (!pondId) throw new UserError('请选择塘口');
-      const pond = data.ponds.find((item) => item.id === pondId);
-      if (!pond) throw new UserError('所选塘口不存在');
       const date = requireDate(hasOwn(input, 'date') ? input.date : existing?.date, '投喂日期');
-      const duplicate = data.feed.find(
+      const duplicate = recordList.find(
         (record) => record.id !== existing?.id && record.pondId === pondId && record.date === date,
       );
       if (duplicate) throw new UserError('该塘口在这一天已有投喂记录，请直接编辑原记录');
@@ -1723,7 +2184,7 @@ export class PondDataService {
         id: existing?.id || `feed_${randomUUID()}`,
         pondId,
         date,
-        day: cultureDayForPond(pond, date),
+        day: cultureDayForPond(targetPond, date),
         meals,
         totalJin,
         operation: optionalText(pick('operation', existing?.operation), '操作内容'),
@@ -1733,20 +2194,32 @@ export class PondDataService {
         updatedAt: now,
       };
       if (existing) Object.assign(existing, record);
-      else data.feed.push(record);
-      return { item: clone(record) };
+      else recordList.push(record);
+      return { item: clone(record), ...(cycleId ? { cycleId } : {}) };
     });
   }
 
-  async deleteFeed(id, farmId) {
+  async deleteFeed(id, farmId, options = {}) {
     if (!id) throw new UserError('缺少投喂记录 ID');
     const resolvedFarmId = farmId || await this.resolveFarmId({});
     return this._mutateFarm(resolvedFarmId, (farm) => {
       const data = farm.data;
-      const index = data.feed.findIndex((record) => record.id === id);
+      const cycleId = typeof options.cycleId === 'string' ? options.cycleId.trim() : '';
+      let records = data.feed;
+      if (cycleId) {
+        const pondId = typeof options.pondId === 'string' ? options.pondId.trim() : '';
+        if (!pondId) throw new UserError('缺少塘口 ID');
+        const pond = data.ponds.find((item) => item.id === pondId);
+        if (!pond) throw new UserError('所选塘口不存在');
+        const cycle = archivedCycleById(pond, cycleId);
+        if (!cycle) throw new UserError('没有找到该封存批次');
+        if (!Array.isArray(cycle.feed)) cycle.feed = [];
+        records = cycle.feed;
+      }
+      const index = records.findIndex((record) => record.id === id);
       if (index < 0) throw new UserError('没有找到要删除的投喂记录');
-      const [removed] = data.feed.splice(index, 1);
-      return { deleted: true, item: clone(removed) };
+      const [removed] = records.splice(index, 1);
+      return { deleted: true, item: clone(removed), ...(cycleId ? { cycleId } : {}) };
     });
   }
 
@@ -1757,15 +2230,32 @@ export class PondDataService {
     return this._mutateFarm(resolvedFarmId, (farm) => {
       const data = farm.data;
       const id = input.id ? String(input.id) : null;
-      const existing = id ? data.water.find((record) => record.id === id) : null;
+      const cycleId = typeof input.cycleId === 'string' ? input.cycleId.trim() : '';
+      const requestedPondId = String(hasOwn(input, 'pondId') ? input.pondId : '').trim();
+      let pondId = requestedPondId;
+      let recordList = data.water;
+      let cycle = null;
+      if (cycleId) {
+        if (!pondId) throw new UserError('请选择塘口');
+        const pond = data.ponds.find((item) => item.id === pondId);
+        if (!pond) throw new UserError('所选塘口不存在');
+        cycle = archivedCycleById(pond, cycleId);
+        if (!cycle) throw new UserError('没有找到该封存批次');
+        if (!Array.isArray(cycle.water)) cycle.water = [];
+        recordList = cycle.water;
+      }
+      const existing = id ? recordList.find((record) => record.id === id) : null;
       if (id && !existing) throw new UserError('没有找到要修改的水质记录');
-      const pondId = String(hasOwn(input, 'pondId') ? input.pondId : existing?.pondId || '').trim();
+      if (!cycleId) {
+        pondId = String(requestedPondId || existing?.pondId || '').trim();
+        if (!pondId) throw new UserError('请选择塘口');
+        if (!data.ponds.some((pond) => pond.id === pondId)) throw new UserError('所选塘口不存在');
+      }
       if (!pondId) throw new UserError('请选择塘口');
-      if (!data.ponds.some((pond) => pond.id === pondId)) throw new UserError('所选塘口不存在');
       const date = requireDate(hasOwn(input, 'date') ? input.date : existing?.date, '检测日期');
       const time = hasOwn(input, 'time') ? normalizeTime(input.time) : normalizeTime(existing?.time);
       if (time && time.length > 40) throw new UserError('检测时间不能超过 40 个字符');
-      const duplicate = data.water.find(
+      const duplicate = recordList.find(
         (record) =>
           record.id !== existing?.id &&
           record.pondId === pondId &&
@@ -1784,20 +2274,187 @@ export class PondDataService {
         updatedAt: now,
       };
       if (existing) Object.assign(existing, record);
-      else data.water.push(record);
-      return { item: clone(record) };
+      else recordList.push(record);
+      return { item: clone(record), ...(cycleId ? { cycleId } : {}) };
     });
   }
 
-  async deleteWater(id, farmId) {
+  async deleteWater(id, farmId, options = {}) {
     if (!id) throw new UserError('缺少水质记录 ID');
     const resolvedFarmId = farmId || await this.resolveFarmId({});
     return this._mutateFarm(resolvedFarmId, (farm) => {
       const data = farm.data;
-      const index = data.water.findIndex((record) => record.id === id);
+      const cycleId = typeof options.cycleId === 'string' ? options.cycleId.trim() : '';
+      let records = data.water;
+      if (cycleId) {
+        const pondId = typeof options.pondId === 'string' ? options.pondId.trim() : '';
+        if (!pondId) throw new UserError('缺少塘口 ID');
+        const pond = data.ponds.find((item) => item.id === pondId);
+        if (!pond) throw new UserError('所选塘口不存在');
+        const cycle = archivedCycleById(pond, cycleId);
+        if (!cycle) throw new UserError('没有找到该封存批次');
+        if (!Array.isArray(cycle.water)) cycle.water = [];
+        records = cycle.water;
+      }
+      const index = records.findIndex((record) => record.id === id);
       if (index < 0) throw new UserError('没有找到要删除的水质记录');
-      const [removed] = data.water.splice(index, 1);
-      return { deleted: true, item: clone(removed) };
+      const [removed] = records.splice(index, 1);
+      return { deleted: true, item: clone(removed), ...(cycleId ? { cycleId } : {}) };
+    });
+  }
+
+  async saveSampling(input = {}, farmId) {
+    if (!isObject(input)) throw new UserError('打样记录格式不正确');
+    const resolvedFarmId = farmId || await this.resolveFarmId({});
+    const now = nowIso();
+    return this._mutateFarm(resolvedFarmId, (farm) => {
+      const data = farm.data;
+      const pondId = String(hasOwn(input, 'pondId') ? input.pondId : '').trim();
+      if (!pondId) throw new UserError('请选择塘口');
+      const pond = data.ponds.find((item) => item.id === pondId);
+      if (!pond) throw new UserError('所选塘口不存在');
+      ensurePondCycles(pond);
+      const cycle = pond.activeCycle;
+      if (!Array.isArray(cycle.sampling)) cycle.sampling = [];
+      const recordList = cycle.sampling;
+      const id = input.id ? String(input.id) : null;
+      const existing = id ? recordList.find((record) => record.id === id) : null;
+      if (id && !existing) throw new UserError('没有找到要修改的打样记录');
+      const date = requireDate(hasOwn(input, 'date') ? input.date : existing?.date, '打样日期');
+      const duplicate = recordList.find((record) => record.id !== existing?.id && record.date === date);
+      if (duplicate) throw new UserError('该塘口在这一天已有打样记录，请直接编辑原记录');
+      const mode = validCultureMode(pond.cultureMode) || inferCultureMode(pond);
+      const allowed = speciesForCultureMode(mode);
+      let rawSizes = null;
+      if (hasOwn(input, 'sizes')) {
+        if (!isObject(input.sizes)) throw new UserError('打样规格格式不正确');
+        rawSizes = input.sizes;
+      } else if (hasOwn(input, 'size') && allowed.length === 1) {
+        rawSizes = { [allowed[0]]: input.size };
+      } else if (allowed.some((species) => hasOwn(input, `${species}Size`))) {
+        rawSizes = {};
+        for (const species of allowed) {
+          if (hasOwn(input, `${species}Size`)) rawSizes[species] = input[`${species}Size`];
+        }
+      } else if (existing) {
+        rawSizes = existing.sizes;
+      }
+      if (!isObject(rawSizes)) throw new UserError('请至少填写一个虾种的规格');
+      const sizes = {};
+      for (const [species, raw] of Object.entries(rawSizes)) {
+        if (raw === null || raw === undefined || raw === '') continue;
+        if (!allowed.includes(species)) {
+          throw new UserError('打样规格的虾种与当前养殖模式不匹配');
+        }
+        const value = requireNumber(raw, '打样规格', { min: 0.01, max: 100000 });
+        if (value !== null) sizes[species] = roundTo(value, 2);
+      }
+      if (!Object.keys(sizes).length) throw new UserError('请至少填写一个虾种的规格');
+      const record = {
+        id: existing?.id || `sampling_${randomUUID()}`,
+        date,
+        sizes,
+        createdAt: existing?.createdAt || now,
+        updatedAt: now,
+      };
+      if (existing) Object.assign(existing, record);
+      else recordList.push(record);
+      recordList.sort((a, b) => compareDate(a.date, b.date));
+      return { item: clone(record), sampleCount: recordList.length };
+    });
+  }
+
+  async deleteSampling(id, farmId, options = {}) {
+    if (!id) throw new UserError('缺少打样记录 ID');
+    const resolvedFarmId = farmId || await this.resolveFarmId({});
+    return this._mutateFarm(resolvedFarmId, (farm) => {
+      const data = farm.data;
+      const pondId = String(options.pondId || '').trim();
+      if (!pondId) throw new UserError('请选择塘口');
+      const pond = data.ponds.find((item) => item.id === pondId);
+      if (!pond) throw new UserError('所选塘口不存在');
+      ensurePondCycles(pond);
+      const records = pond.activeCycle.sampling;
+      const index = records.findIndex((record) => record.id === id);
+      if (index < 0) throw new UserError('没有找到要删除的打样记录');
+      const [removed] = records.splice(index, 1);
+      return { deleted: true, item: clone(removed), sampleCount: records.length };
+    });
+  }
+
+  async saveHarvest(input = {}, farmId) {
+    if (!isObject(input)) throw new UserError('抓虾记录格式不正确');
+    const resolvedFarmId = farmId || await this.resolveFarmId({});
+    const now = nowIso();
+    return this._mutateFarm(resolvedFarmId, (farm) => {
+      const data = farm.data;
+      const pondId = String(hasOwn(input, 'pondId') ? input.pondId : '').trim();
+      if (!pondId) throw new UserError('请选择塘口');
+      const pond = data.ponds.find((item) => item.id === pondId);
+      if (!pond) throw new UserError('所选塘口不存在');
+      ensurePondCycles(pond);
+      const cycle = pond.activeCycle;
+      if (!Array.isArray(cycle.harvest)) cycle.harvest = [];
+      const recordList = cycle.harvest;
+      const id = input.id ? String(input.id) : null;
+      const existing = id ? recordList.find((record) => record.id === id) : null;
+      if (id && !existing) throw new UserError('没有找到要修改的抓虾记录');
+      const date = requireDate(hasOwn(input, 'date') ? input.date : existing?.date, '抓虾日期');
+      const mode = validCultureMode(pond.cultureMode) || inferCultureMode(pond);
+      const allowed = speciesForCultureMode(mode);
+      const requestedSpecies = String(
+        hasOwn(input, 'species') ? input.species ?? '' : existing?.species ?? '',
+      ).trim();
+      const species = requestedSpecies || (allowed.length === 1 ? allowed[0] : '');
+      if (!allowed.includes(species)) throw new UserError('虾种与当前养殖模式不匹配');
+      const size = requireNumber(
+        hasOwn(input, 'size') ? input.size : existing?.size,
+        '抓虾规格',
+        { min: 0.01, max: 100000 },
+      );
+      if (size === null) throw new UserError('请填写抓虾规格');
+      const outputJin = requireNumber(
+        hasOwn(input, 'outputJin') ? input.outputJin : existing?.outputJin,
+        '抓虾产量',
+        { min: 0.01, max: 1e8 },
+      );
+      if (outputJin === null) throw new UserError('请填写抓虾产量');
+      if (!existing && recordList.length === 0 && !isObject(cycle.yieldBaseline)) {
+        cycle.yieldBaseline = capturePondYieldBaseline(pond);
+      }
+      const record = {
+        id: existing?.id || `harvest_${randomUUID()}`,
+        date,
+        species,
+        size: roundTo(size, 2),
+        outputJin: roundTo(outputJin, 2),
+        createdAt: existing?.createdAt || now,
+        updatedAt: now,
+      };
+      if (existing) Object.assign(existing, record);
+      else recordList.push(record);
+      recordList.sort((a, b) => compareDate(a.date, b.date));
+      applyHarvestSummaryToPond(pond);
+      return { item: clone(record), harvestCount: recordList.length };
+    });
+  }
+
+  async deleteHarvest(id, farmId, options = {}) {
+    if (!id) throw new UserError('缺少抓虾记录 ID');
+    const resolvedFarmId = farmId || await this.resolveFarmId({});
+    return this._mutateFarm(resolvedFarmId, (farm) => {
+      const data = farm.data;
+      const pondId = String(options.pondId || '').trim();
+      if (!pondId) throw new UserError('请选择塘口');
+      const pond = data.ponds.find((item) => item.id === pondId);
+      if (!pond) throw new UserError('所选塘口不存在');
+      ensurePondCycles(pond);
+      const records = pond.activeCycle.harvest;
+      const index = records.findIndex((record) => record.id === id);
+      if (index < 0) throw new UserError('没有找到要删除的抓虾记录');
+      const [removed] = records.splice(index, 1);
+      applyHarvestSummaryToPond(pond);
+      return { deleted: true, item: clone(removed), harvestCount: records.length };
     });
   }
 

@@ -14,6 +14,11 @@ export const inject = ['tools'];
  */
 export function apply(ctx) {
   const service = new PondDataService();
+  // Load once at startup so workspace schema migrations (for example, crop
+  // cycles) are applied even before the first UI request opens the farm.
+  void service.ensure().catch((error) => {
+    console.warn('[pond-data] could not load the workspace at startup:', error);
+  });
   const assistantRef = { current: null };
   const attachmentsRef = { current: null };
   const speechRef = { current: null };

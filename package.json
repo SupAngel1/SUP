@@ -1,7 +1,7 @@
 {
   "name": "dsh-pond-data-studio",
-  "version": "1.2.0",
-  "description": "A DeepSeek Harness aquaculture work platform focused on shrimp farming: pond profiles, feed, water-quality, aquaculture-health product use and harvest data, with data analysis and a built-in AI assistant for risk insights and recommendations.",
+  "version": "1.5.0",
+  "description": "A DeepSeek Harness aquaculture work platform focused on shrimp farming: pond profiles, white/macro/tiger/kuruma single-species and polyculture modes, sampling and harvest records with size and cumulative yield curves, crop-cycle archives with review, editable records and exports, feed, water-quality, aquaculture-health product use and harvest data, with data analysis and a built-in AI assistant for risk insights and recommendations.",
   "license": "MIT",
   "author": "SupAngel1",
   "homepage": "https://github.com/SupAngel1/SUP#readme",
@@ -18,6 +18,11 @@
     "dsh-bundle",
     "aquaculture",
     "pond",
+    "shrimp",
+    "crop-cycle",
+    "sampling",
+    "harvest",
+    "yield",
     "feeding",
     "water-quality"
   ],

@@ -31,7 +31,11 @@ function statusLabel(level) {
 }
 
 function cultureModeLabel(mode) {
-  return mode === 'polyculture' ? '沼虾套白虾' : mode === 'macro' ? '沼虾模式' : '白虾模式';
+  if (mode === 'polyculture') return '沼虾套白虾';
+  if (mode === 'macro') return '沼虾模式';
+  if (mode === 'tiger') return '金刚虾模式';
+  if (mode === 'kuruma') return '日本对虾模式';
+  return '白虾模式';
 }
 
 function renderOverview(value) {
@@ -40,8 +44,9 @@ function renderOverview(value) {
   const source = value.source || {};
   lines.push(`## 养殖工作平台${value.farm && value.farm.name ? ` · ${value.farm.name}` : ''}`);
   lines.push(`- 数据集：${source.baseName || '—'}${source.fileName ? `（${source.fileName}）` : ''}`);
+  const otherWan = summary.totalOtherWan > 0 ? `、其他虾 ${fmt(summary.totalOtherWan, 2)}` : '';
   lines.push(
-    `- 塘口 ${summary.pondCount} 口，面积 ${fmt(summary.totalAreaMu, 2)} 亩，存塘 ${fmt(summary.totalStockingWan, 2)} 万尾（白虾 ${fmt(summary.totalWhiteWan, 2)}、沼虾 ${fmt(summary.totalMacroWan, 2)}）`,
+    `- 塘口 ${summary.pondCount} 口，面积 ${fmt(summary.totalAreaMu, 2)} 亩，存塘 ${fmt(summary.totalStockingWan, 2)} 万尾（白虾 ${fmt(summary.totalWhiteWan, 2)}、沼虾 ${fmt(summary.totalMacroWan, 2)}${otherWan}）`,
   );
   lines.push(
     `- 累计投喂 ${fmt(summary.totalFeedJin, 1)} 斤，投喂 ${summary.totalFeedPositiveDays} 塘·天，日均 ${fmt(summary.avgDailyFeedJin, 2)} 斤`,
@@ -81,7 +86,7 @@ function renderAnalysis(value) {
 }
 
 function renderPonds(value) {
-  const lines = ['## 塘口列表', '| 塘口 | 模式 | 面积(亩) | 放苗日期 | 白虾/沼虾(万尾) | 放苗密度(万尾) | 累计投喂(斤) | FCR |', '|---|---|---:|---|---:|---:|---:|---:|'];
+  const lines = ['## 塘口列表', '| 塘口 | 模式 | 面积(亩) | 放苗日期 | 白虾/沼虾/其他(万尾) | 放苗密度(万尾) | 累计投喂(斤) | FCR |', '|---|---|---:|---|---:|---:|---:|---:|'];
   for (const pond of value.ponds || []) {
     const mode = pond.cultureMode || 'white';
     const whiteDensity = typeof pond.whiteDensity === 'number' && Number.isFinite(pond.whiteDensity) ? pond.whiteDensity : null;
@@ -89,8 +94,9 @@ function renderPonds(value) {
     const density = mode === 'polyculture'
       ? (whiteDensity !== null || macroDensity !== null ? (whiteDensity ?? 0) + (macroDensity ?? 0) : null)
       : (typeof pond.stockingDensity === 'number' && Number.isFinite(pond.stockingDensity) ? pond.stockingDensity : null);
+    const other = mode === 'tiger' || mode === 'kuruma' ? density : null;
     lines.push(
-      `| ${pond.name} | ${cultureModeLabel(mode)} | ${fmt(pond.areaMu, 2)} | ${pond.stockingDate || '—'} | ${fmt(pond.whiteShrimpWan, 2)} / ${fmt(pond.macroShrimpWan, 2)} | ${fmt(density, 2)} | ${fmt(pond.feed.totalJin, 1)} | ${fmt(pond.fcr, 2)} |`,
+      `| ${pond.name} | ${cultureModeLabel(mode)} | ${fmt(pond.areaMu, 2)} | ${pond.stockingDate || '—'} | ${fmt(pond.whiteShrimpWan, 2)} / ${fmt(pond.macroShrimpWan, 2)} / ${fmt(other, 2)} | ${fmt(density, 2)} | ${fmt(pond.feed.totalJin, 1)} | ${fmt(pond.fcr, 2)} |`,
     );
   }
   return lines.join('\n');
@@ -217,7 +223,7 @@ export function createPondTool(operations) {
       '读取动作包括 overview（总览与分析）、analysis、list_ponds、list_feed、list_water、preview_import（只计算导入变化，不写入）；' +
       '写入动作包括 save_pond、save_feed、save_water、delete_pond、delete_feed、delete_water、import、reset。' +
       '投喂记录的养殖天数按所在塘口的放苗日期和投喂日期自动计算（放苗当天为第 1 天），无需手动填写。' +
-      'save_pond 的养殖模式为 cultureMode=white（白虾模式）/polyculture（沼虾套白虾）/macro（沼虾模式），放苗密度为整个塘口的放养量（万尾），不是亩均；套养模式按虾种分别填写全塘密度、抓虾日期、产量和投料量。' +
+      'save_pond 的养殖模式为 cultureMode=white（白虾模式）/polyculture（沼虾套白虾）/macro（沼虾模式）/tiger（金刚虾模式）/kuruma（日本对虾模式），放苗密度为整个塘口的放养量（万尾），不是亩均；套养模式按虾种分别填写全塘密度、抓虾日期、产量和投料量，其他单养模式与白虾模式字段相同。' +
       '数据保存在本机 DSH 数据目录，导入同时支持 .base、Excel（.xlsx/.xls）、CSV/TSV 与插件导出的工作区 JSON；删除、重置和覆盖导入需要 confirm:true，import 的 path 仅在本机路径可读时使用。',
     parameters: {
       type: 'object',
@@ -281,8 +287,8 @@ export function createPondTool(operations) {
         stockingDate: { anyOf: [{ type: 'string' }, { type: 'null' }], description: '放苗日期 YYYY-MM-DD。' },
         cultureMode: {
           type: 'string',
-          enum: ['white', 'polyculture', 'macro'],
-          description: '养殖模式：white=白虾模式，polyculture=沼虾套白虾，macro=沼虾模式。',
+          enum: ['white', 'polyculture', 'macro', 'tiger', 'kuruma'],
+          description: '养殖模式：white=白虾模式，polyculture=沼虾套白虾，macro=沼虾模式，tiger=金刚虾模式，kuruma=日本对虾模式。',
         },
         stockingDensity: nullableNumber,
         harvestDate: { anyOf: [{ type: 'string' }, { type: 'null' }], description: '单养模式的抓虾日期 YYYY-MM-DD。' },

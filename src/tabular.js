@@ -106,6 +106,8 @@ function cultureModeValue(value) {
   if (!key) return null;
   if (key.includes('polyculture') || key.includes('套') || key.includes('混')
     || (key.includes('white') && key.includes('macro'))) return 'polyculture';
+  if (key.includes('金刚') || key.includes('monodon') || key.includes('tiger') || key.includes('草虾')) return 'tiger';
+  if (key.includes('日本') || key.includes('花虾') || key.includes('kuruma') || key.includes('japonic')) return 'kuruma';
   if (key.includes('沼') || key.includes('罗氏') || key.includes('macro')) return 'macro';
   if (key.includes('白') || key.includes('white') || key.includes('对虾')) return 'white';
   return null;
@@ -114,11 +116,13 @@ function cultureModeValue(value) {
 function cultureModeLabel(mode, english) {
   if (mode === 'polyculture') return english ? 'Macro + white shrimp' : '沼虾套白虾';
   if (mode === 'macro') return english ? 'Macro shrimp' : '沼虾模式';
+  if (mode === 'tiger') return english ? 'Tiger shrimp' : '金刚虾模式';
+  if (mode === 'kuruma') return english ? 'Kuruma prawn' : '日本对虾模式';
   return english ? 'White shrimp' : '白虾模式';
 }
 
 function validCultureMode(mode) {
-  return ['white', 'polyculture', 'macro'].includes(mode) ? mode : null;
+  return ['white', 'polyculture', 'macro', 'tiger', 'kuruma'].includes(mode) ? mode : null;
 }
 
 function brandsValue(value) {
@@ -364,7 +368,8 @@ function pondExportCounts(pond) {
   const macro = numberValue(pond.macroShrimpWan) ?? (
     mode === 'polyculture' ? numberValue(pond.macroDensity) : mode === 'macro' ? numberValue(pond.stockingDensity) : null
   );
-  return { mode, white, macro };
+  const other = mode === 'tiger' || mode === 'kuruma' ? numberValue(pond.stockingDensity) : null;
+  return { mode, white, macro, other };
 }
 
 function feedBrandsText(brands) {
@@ -573,8 +578,8 @@ export function buildWorkspaceWorkbook(workspace, analysis = null, { locale = 'z
   const pondOrder = new Map(ponds.map((pond, index) => [pond.id, index]));
 
   const pondHeaders = english
-    ? ['Pond', 'Area (mu)', 'Culture mode', 'Stocking date', 'White stocking (×10k)', 'Macro stocking (×10k)', 'Harvest date', 'White harvest date', 'Macro harvest date', 'Output (jin)', 'Feed used (jin)', 'White output (jin)', 'White feed used (jin)', 'Macro output (jin)', 'Macro feed used (jin)']
-    : ['塘口', '面积(亩)', '养殖模式', '放苗日期', '白虾放养量(万尾)', '沼虾放养量(万尾)', '抓虾日期', '白虾抓虾日期', '沼虾抓虾日期', '产量(斤)', '投料量(斤)', '白虾产量(斤)', '白虾投料量(斤)', '沼虾产量(斤)', '沼虾投料量(斤)'];
+    ? ['Pond', 'Area (mu)', 'Culture mode', 'Stocking date', 'White stocking (×10k)', 'Macro stocking (×10k)', 'Other shrimp stocking (×10k)', 'Harvest date', 'White harvest date', 'Macro harvest date', 'Output (jin)', 'Feed used (jin)', 'White output (jin)', 'White feed used (jin)', 'Macro output (jin)', 'Macro feed used (jin)']
+    : ['塘口', '面积(亩)', '养殖模式', '放苗日期', '白虾放养量(万尾)', '沼虾放养量(万尾)', '其他虾放养量(万尾)', '抓虾日期', '白虾抓虾日期', '沼虾抓虾日期', '产量(斤)', '投料量(斤)', '白虾产量(斤)', '白虾投料量(斤)', '沼虾产量(斤)', '沼虾投料量(斤)'];
   const pondRows = [pondHeaders];
   for (const pond of ponds) {
     const counts = pondExportCounts(pond);
@@ -585,6 +590,7 @@ export function buildWorkspaceWorkbook(workspace, analysis = null, { locale = 'z
       pond.stockingDate || '',
       counts.white ?? '',
       counts.macro ?? '',
+      counts.other ?? '',
       pond.harvestDate || '',
       pond.harvestWhiteDate || '',
       pond.harvestMacroDate || '',
@@ -657,7 +663,7 @@ export function buildWorkspaceWorkbook(workspace, analysis = null, { locale = 'z
   const pondSheet = XLSX.utils.aoa_to_sheet(pondRows);
   const feedSheet = XLSX.utils.aoa_to_sheet(feedRows);
   const waterSheet = XLSX.utils.aoa_to_sheet(waterRows);
-  setColumnWidths(pondSheet, [14, 10, 16, 12, 16, 16, 12, 14, 14, 12, 12, 14, 16, 14, 16]);
+  setColumnWidths(pondSheet, [14, 10, 16, 12, 16, 16, 16, 12, 14, 14, 12, 12, 14, 16, 14, 16]);
   setColumnWidths(feedSheet, [12, 12, 10, 9, 9, 9, 9, 11, 22, 20, 24]);
   setColumnWidths(waterSheet, [12, 10, 12, 9, 10, 10, 10, 10, 9, 9, 10]);
   XLSX.utils.book_append_sheet(
